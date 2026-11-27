@@ -1,0 +1,61 @@
+# Platform decisions (2026-11-27)
+
+Short decision records. Each one has a status, a decision, and the reason behind it.
+
+## D1. Move the server to NestJS now
+**Accepted.** The Express server is small (3 services), and the brief's access-control design (four global guards, `@Modules`/`@BaseAccess`, the handler coverage spec) depends on NestJS metadata. Its logic carries over; the code is rewritten in `apps/server`.
+
+## D2. Market: Liberia and West Africa
+**Accepted.** PLN, Stripe, BLIK and Przelewy24 are dropped.
+- **Currencies:** `USD` and `LRD`, as integer minor units (both have 2 decimals). Each event has one currency, with no FX conversion. Payouts are grouped by currency.
+- **Phone numbers:** E.164, default region `LR` (+231), via `libphonenumber-js`.
+- **Time:** stored in UTC. Each event has a `timeZone`, defaulting to `Africa/Monrovia`.
+
+## D3. Payments behind one provider interface
+**Accepted.** `PaymentProvider { createCharge, verifyCallback, fetchStatus, refund }`.
+- **Build order:** `mock` (dev), then `manual` (cash, pay-at-door, box office with receipt numbers), then `mtn_momo_lr` (MTN MoMo Collections and Disbursements, sandbox first).
+- **Orange Money and cards** come later through a licensed local gateway (GTI Pay, BanffPay, Payfonte or dLocal). Stripe doesn't serve Liberian merchants, and Flutterwave and Paystack don't list Liberia.
+- **Mobile money is asynchronous.** The buyer approves a USSD/PIN prompt, and the order waits in `AWAITING_CONFIRMATION`. If payment lands after the hold expired, the server re-claims the stock or refunds automatically.
+
+## D4. Two sign-in methods for attendees
+**Accepted.**
+- **Attendees:** phone + SMS one-time code, or email + password.
+- **Organizer staff and admins:** email + password.
+- **Data model:** `User.email` and `User.phone` are both optional and unique, and a database CHECK requires at least one.
+- **SMS** goes through an `SmsService` interface. Dev logs codes to the console; the production provider is not chosen yet.
+
+## D5. App contexts and token transport
+**Accepted.** Every client sends `x-app-context`.
+
+| Context | Transport |
+|---|---|
+| `web` | HttpOnly cookies `att_access_token`, `att_sid`, `att_refresh_token` |
+| `portal` | HttpOnly cookies `access_token`, `sid`, `refresh_token` |
+| `mobile`, `scanner` | Tokens in the JSON body, sent back as `Authorization: Bearer`, refresh token in the body. This is the only exception to "tokens never in JSON", because cookies are unreliable in React Native. |
+
+## D6. Ports and paths
+**Accepted.**
+- **Ports:** server `3001`, web `3000`, portal `3002`. The old Express server stays on `5000` until Phase 4.
+- **Paths:** the server uses global prefix `api/v1` and Swagger at `/api/docs`. The Next apps rewrite `/api/:path*` to `${INTERNAL_API_URL}/api/:path*`.
+
+## D7. The old server keeps serving mobile until Phase 4
+**Accepted.**
+- **Databases:** `server/` (Express, DB `latike_db`) keeps running so the mobile app works. The new server uses DB `latike`, and integration tests use `latike_test`, all in the same Postgres container.
+- **Switch-over:** in Phase 4 mobile moves to the new API, then `server/` and `shared/` are deleted.
+
+## D8. Mobile lives in `apps/mobile`, outside the pnpm workspace for now
+**Accepted.** Mobile keeps npm and its `package-lock.json` until EAS builds are checked under pnpm (`node-linker=hoisted`). That avoids breaking the EAS setup that was just changed.
+
+## D9. Brand
+**Accepted.**
+- **Colours:** from `apps/mobile/src/theme/colors.ts` (orange `#f97316`, black, white, gray scale), with light and dark themes.
+- **Web fonts:** Space Grotesk (headings) and Inter (body) through `next/font`.
+- **getmazza** is a different brand. It is used only for layout ideas: hero slider, Today/Weekend/Free tabs, category tiles, WhatsApp support button.
+
+## D10. Prisma 7 with the pg driver adapter
+**Accepted.** Same setup as Nemis: `prisma.config.ts`, the `prisma-client-js` generator, and `@prisma/adapter-pg` with a `pg` Pool. Migration history starts fresh because there is no live data.
+
+## Open
+- Production SMS provider.
+- Orange Money / card gateway.
+- Hosting target.
