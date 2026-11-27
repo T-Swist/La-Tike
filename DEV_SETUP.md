@@ -1,0 +1,95 @@
+# Development setup
+
+How to run the new La-Tike platform (`apps/server` and the shared packages) on your machine.
+The old Express API and the mobile app have their own guide, [DOCKER_SETUP.md](DOCKER_SETUP.md), until Phase 4.
+
+## Prerequisites
+
+- **Node 24** (`.nvmrc`)
+- **pnpm 10.** `pnpm install` switches to the version pinned in `package.json` by itself. You can also run `corepack enable`.
+- **Docker Desktop**
+- **About 3 GB of free disk space** for dependencies and the Docker images
+
+## 1. Install
+
+```bash
+pnpm install
+pnpm build:packages        # @latike/types -> utils -> ui; apps import the built output
+```
+
+Run `pnpm build:packages` again after changing anything in `packages/`.
+
+## 2. Start Postgres, Redis and pgAdmin
+
+```bash
+cp .env.example .env       # set POSTGRES_PASSWORD, REDIS_PASSWORD, PGADMIN_PASSWORD
+pnpm docker:up
+docker compose ps          # postgres and redis should show "healthy"
+```
+
+**Only if your Postgres volume already existed before Phase 1:** the init scripts don't run again, so create the app database once:
+
+```bash
+docker compose exec postgres createdb -U latike latike
+```
+
+## 3. Configure the server
+
+```bash
+cp env.example.txt apps/server/.env
+```
+
+Edit `apps/server/.env`:
+- In `DATABASE_URL` and `TEST_DATABASE_URL`, use the `POSTGRES_PASSWORD` from the root `.env`.
+- In `REDIS_URL`, use the `REDIS_PASSWORD` from the root `.env`.
+- Fill `JWT_SECRET`, `JWT_REFRESH_SECRET` and `TICKET_QR_SECRET` with **different** random values:
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+  ```
+
+The server refuses to start, in every environment, if a setting is missing or still a placeholder. The error lists exactly which one.
+
+## 4. Database
+
+```bash
+cd apps/server
+pnpm prisma:generate
+pnpm prisma:migrate        # prisma migrate deploy
+SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a long password' pnpm prisma:seed
+```
+
+To change the schema, edit `prisma/schema.prisma` and run `pnpm prisma:migrate:dev --name <change> --create-only`. Review the SQL, add any CHECKs or triggers the schema notes ask for, then run `pnpm prisma:migrate:dev` to apply it. Commit the migration folder. Never use `db push`.
+
+## 5. Run
+
+```bash
+pnpm dev:server            # from the repo root; tsx watch, restarts on save
+```
+
+| What | Address |
+|---|---|
+| API | http://localhost:3001/api/v1 |
+| Health | http://localhost:3001/api/v1/health |
+| Swagger | http://localhost:3001/api/docs |
+| pgAdmin | http://localhost:5051 |
+| Postgres | `localhost:5433` |
+| Redis | `localhost:6381` |
+| Web / portal | ports 3000 / 3002 (Phase 2) |
+| Old Express API | `docker compose --profile old-api up -d`, port 5000 |
+
+## 6. Checks (run before calling anything done)
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test                                   # unit tests: vitest (packages), jest (server)
+pnpm --filter @latike/server test:int       # real Postgres + Redis
+```
+
+The integration tests drop and recreate the database named in `TEST_DATABASE_URL`. They refuse to run unless that name is exactly `latike_test`, so the dev database is safe.
+
+## Troubleshooting
+
+- **`Invalid server configuration`**: the message lists each missing or invalid setting in `apps/server/.env`.
+- **Health returns 503**: the message says whether the database or the cache is down. Run `docker compose ps`.
+- **Port 3001 still in use after stopping the dev server (Windows)**: a `tsx` child process can outlive the terminal. Find it with `netstat -ano | findstr :3001` and end that `node.exe`.

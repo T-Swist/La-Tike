@@ -1,0 +1,10 @@
+{
+  "extends": "@latike/config/typescript/nestjs.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "strictPropertyInitialization": false,
+    "types": ["node", "jest"]
+  },
+  "include": ["src/**/*", "test/**/*", "prisma/**/*", "prisma.config.ts"],
+  "exclude": ["node_modules", "dist"]
+}

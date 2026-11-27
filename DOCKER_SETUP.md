@@ -1,5 +1,8 @@
 # La-Tike: Local Setup (Docker + Mobile Testing)
 
+> This guide covers the **old Express API** (`server/`) that the mobile app uses until Phase 4.
+> For the new platform (`apps/server`, packages, Redis), see [DEV_SETUP.md](DEV_SETUP.md).
+
 This guide gets the API, PostgreSQL and pgAdmin running locally with Docker, then
 points the mobile app (Expo Go or an EAS preview build) at it.
 
@@ -9,8 +12,8 @@ points the mobile app (Expo Go or an EAS preview build) at it.
 |------------|-------------------|--------------------------------------|-----------------------------------------|
 | PostgreSQL | `latike-postgres` | `localhost:5433`                     | 5433 avoids clashing with other Postgres containers |
 | pgAdmin    | `latike-pgadmin`  | http://localhost:5051                | Server "La-Tike (docker)" is pre-registered |
-| API        | `latike-server`   | http://localhost:5000/api/v1         | Also reachable from your phone on the same Wi-Fi |
-| Redis      | `latike-redis`    | `localhost:6381` (profile `cache`)   | Not used by the API yet                 |
+| API (old)  | `latike-server`   | http://localhost:5000/api/v1 (profile `old-api`) | Also reachable from your phone on the same Wi-Fi |
+| Redis      | `latike-redis`    | `localhost:6381`                     | Used by the new `apps/server`; needs `REDIS_PASSWORD` in `.env` |
 | nginx      | `latike-nginx`    | ports 80/443 (profile `prod`)        | Needs `nginx/ssl/cert.pem` + `key.pem`  |
 
 Postgres and pgAdmin only listen on `127.0.0.1`. The API listens on all interfaces
@@ -36,7 +39,7 @@ In `server/.env`:
 ## 2. Start the stack
 
 ```bash
-docker compose up -d --build     # postgres + pgadmin + api
+docker compose --profile old-api up -d --build   # postgres + redis + pgadmin + old api
 docker compose ps                # all should become "healthy"
 curl http://localhost:5000/api/v1/health
 ```
@@ -89,7 +92,7 @@ port `5432`, user `latike`.
 
 The app picks its API URL in this order:
 
-1. `EXPO_PUBLIC_API_URL`, set per build profile in `mobile/eas.json`.
+1. `EXPO_PUBLIC_API_URL`, set per build profile in `apps/mobile/eas.json`.
 2. In development (Expo Go / `npx expo start`): the IP of the computer running
    Metro, port 5000. This works automatically on a phone on the same Wi-Fi.
 3. Android emulator fallback: `10.0.2.2:5000`.
@@ -107,7 +110,7 @@ If the phone can't connect:
 ## 6. Build and install with EAS
 
 ```bash
-cd mobile
+cd apps/mobile
 eas init                                    # first time only: links the project to your Expo account
 eas build --profile preview --platform android
 ```
@@ -121,7 +124,7 @@ iOS builds need a paid Apple Developer account and a registered device
 ## Useful commands
 
 ```bash
-docker compose logs -f server               # API logs
+docker compose logs -f server               # old API logs
 docker compose exec postgres psql -U latike -d latike_db
 docker compose down                         # stop (data is kept)
 docker compose down -v                      # stop and DELETE all data

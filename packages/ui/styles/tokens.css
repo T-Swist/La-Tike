@@ -1,0 +1,42 @@
+/*
+ * La-Tike design tokens, from apps/mobile/src/theme/colors.ts.
+ * Values are "R G B" so Tailwind can apply opacity: bg-primary/80.
+ *
+ * Contrast: brand orange #f97316 is 2.8:1 against white, so text on an orange
+ * fill is near-black (7.5:1), and orange *text* on a light background uses
+ * --lt-primary-text (#c2410c, 5.2:1). Both pass WCAG AA.
+ */
+:root {
+  --lt-primary: 249 115 22; /* #f97316 */
+  --lt-primary-light: 251 146 60; /* #fb923c */
+  --lt-primary-dark: 234 88 12; /* #ea580c */
+  --lt-primary-foreground: 10 10 10;
+  --lt-primary-text: 194 65 12; /* #c2410c */
+
+  --lt-background: 255 255 255;
+  --lt-surface: 249 250 251; /* gray-50 */
+  --lt-card: 255 255 255;
+  --lt-foreground: 0 0 0;
+  --lt-foreground-secondary: 75 85 99; /* gray-600 */
+  --lt-foreground-muted: 107 114 128; /* gray-500 */
+  --lt-border: 229 231 235; /* gray-200 */
+  --lt-input: 243 244 246; /* gray-100 */
+
+  --lt-success: 16 185 129;
+  --lt-error: 239 68 68;
+  --lt-warning: 245 158 11;
+  --lt-info: 59 130 246;
+}
+
+.dark {
+  --lt-primary-text: 251 146 60; /* #fb923c on dark backgrounds */
+
+  --lt-background: 10 10 10; /* #0a0a0a */
+  --lt-surface: 26 26 26; /* #1a1a1a */
+  --lt-card: 31 31 31; /* #1f1f1f */
+  --lt-foreground: 255 255 255;
+  --lt-foreground-secondary: 209 213 219; /* gray-300 */
+  --lt-foreground-muted: 156 163 175; /* gray-400 */
+  --lt-border: 55 65 81; /* gray-700 */
+  --lt-input: 42 42 42; /* #2a2a2a */
+}

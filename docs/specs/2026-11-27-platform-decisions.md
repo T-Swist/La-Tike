@@ -55,7 +55,16 @@ Short decision records. Each one has a status, a decision, and the reason behind
 ## D10. Prisma 7 with the pg driver adapter
 **Accepted.** Same setup as Nemis: `prisma.config.ts`, the `prisma-client-js` generator, and `@prisma/adapter-pg` with a `pg` Pool. Migration history starts fresh because there is no live data.
 
+## D11. Tool versions for the foundation
+**Accepted (Phase 1). NestJS needs revisiting.**
+- **NestJS 10.4**, as the brief says and Nemis uses, so guard, filter and pipe patterns carry over unchanged. NestJS is at **12.x** upstream. The one advisory with no Nest 10 fix (GHSA-36xv-jgw5-4q75, SSE only) is an audit exception, guarded by `audit-exception-guards.spec.ts`. **An upgrade to Nest 12 should be planned as its own branch.**
+- **pnpm 10.30.3**, the same as Nemis. It reuses the local package store.
+- **zod 4**, not Nemis's zod 3. It fixes the array memory advisory Nemis has to ignore. Every client array still goes through `cappedArray`.
+- **Prisma 7.10** (8.0 is still a release candidate). **Jest 29** for the server, **Vitest 4** for packages.
+- **`AuditLog.actorLabel`** replaces the brief's `userEmail`, because phone-only users have no email.
+
 ## Open
+- NestJS 10 → 12 upgrade (see D11).
 - Production SMS provider.
 - Orange Money / card gateway.
 - Hosting target.

@@ -20,7 +20,7 @@ This is the original build prompt, adapted for La-Tike. **The La-Tike overrides 
 6. **Low bandwidth.** Event pages are server-rendered. Cloudinary images use `f_auto,q_auto`. QR codes are drawn on the client from the ticket token. Tickets work offline. No autoplay video. Tickets are sent by SMS link, plus email if the user has one.
 7. **Stack details.**
    - Prisma 7 with `prisma-client-js` + `@prisma/adapter-pg`, as Nemis does.
-   - pnpm is the version pinned in the root `packageManager` field.
+   - pnpm 10 (pinned in the root `packageManager` field).
 
 ---
 

@@ -1,0 +1,31 @@
+{
+  "name": "latike-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La-Tike booking and ticketing platform monorepo",
+  "packageManager": "pnpm@10.30.3",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:server": "pnpm --filter @latike/server dev",
+    "dev:web": "pnpm --filter @latike/web dev",
+    "dev:portal": "pnpm --filter @latike/portal dev",
+    "build:packages": "pnpm --filter @latike/types build && pnpm --filter @latike/utils build && pnpm --filter @latike/ui build",
+    "build:apps": "pnpm --filter \"./apps/*\" build",
+    "lint": "pnpm --recursive lint",
+    "lint:fix": "pnpm --recursive lint:fix",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "typecheck": "pnpm --recursive typecheck",
+    "test": "pnpm --recursive test",
+    "docker:up": "docker compose up -d postgres redis pgadmin",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.3",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=10.0.0 <11"
+  }
+}

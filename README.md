@@ -1,216 +1,58 @@
-# 🎟️ La-Tike Event Ticketing Platform
+# La-Tike
 
-A modern, full-stack event ticketing platform with mobile apps, admin dashboard, and backend API.
+A booking and ticketing platform for **Liberia and West Africa**. It sells tickets for concerts, conferences and workshops, takes free RSVPs and time-slot bookings, and covers door check-in.
 
-## 🌟 Overview
+- Prices in **USD or LRD**.
+- Payment by **mobile money** (MTN MoMo, Orange Money) or **cash at the door**.
+- Sign in with a **phone number and SMS code**, or with email and password.
 
-**La-Tike** (La Tike) is a comprehensive event ticketing solution that enables:
-- 🎫 Seamless event discovery and ticket purchasing
-- 📱 Mobile-first experience for customers and hosts
-- 🔐 Secure QR-based ticket validation
-- 💳 Integrated Stripe payments
-- 📊 Real-time analytics for event hosts
-- 🛡️ Admin control panel for platform management
+## Status
 
-## 🏗️ Architecture
+The platform is being rebuilt on a NestJS + Next.js monorepo, phase by phase.
 
-### Monorepo Structure
+| Phase | What | State |
+|---|---|---|
+| 0 | Gap report, decisions, brief | done |
+| 1 | Monorepo, shared packages, server foundation | done |
+| 2 | Auth (phone OTP + email), sessions, access control, web and portal shells | next |
+| 3 | Organizers, events, sessions, ticket types, public site | |
+| 4 | Holds, checkout, payments (cash, MTN MoMo), tickets; mobile moves to the new API | |
+| 5–8 | Check-in, refunds and payouts, dashboards, hardening | |
+
+Plans and decisions are in [docs/specs](docs/specs) and [docs/plans](docs/plans). Start with the [brief](docs/specs/booking-platform-brief.md) and the [decisions](docs/specs/2026-11-27-platform-decisions.md).
+
+## Layout
 
 ```
-La-Tike/
-├── server/          # Express + TypeScript + Prisma backend
-├── mobile/          # React Native app (Customer & Host)
-├── admin/           # Next.js admin dashboard
-├── client/          # React web marketing site
-├── shared/          # Shared TypeScript types
-└── docs/            # Documentation
+apps/
+  server/    NestJS API (port 3001, /api/v1, Swagger at /api/docs)
+  mobile/    Expo app for attendees and organizers (npm; outside the pnpm workspace for now)
+  web/       Next.js public site + attendee account (Phase 2)
+  portal/    Next.js organizer + admin dashboards (Phase 2)
+packages/
+  types/     @latike/types   shared enums, response contract, schemas, permission modules
+  utils/     @latike/utils   money (USD/LRD), phone numbers (+231), ticket codes
+  ui/        @latike/ui      design tokens + React components
+  config/    @latike/config  ESLint, Prettier, tsconfig presets
+server/      old Express API, still used by mobile; removed in Phase 4
+shared/      old shared types; removed in Phase 4
+client/      separate brand's marketing site (getmazza), pending removal
 ```
 
-### Tech Stack
+## Getting started
 
-**Backend (Server)**:
-- Node.js + TypeScript + Express
-- PostgreSQL + Prisma ORM
-- JWT Authentication
-- Stripe Payments
-- Cloudinary Image Storage
-- Swagger/OpenAPI Documentation
-
-**Mobile App** (Coming Soon):
-- React Native + TypeScript
-- Redux Toolkit + RTK Query
-- React Navigation
-- Combined Customer & Host features
-
-**Admin Panel** (Coming Soon):
-- Next.js 14+ with App Router
-- TypeScript + TailwindCSS
-- shadcn/ui components
-
-**Shared**:
-- TypeScript types and constants
-- Shared across all projects
-
-## 🚀 Quick Start
-
-See [SETUP.md](./SETUP.md) for detailed setup instructions.
-
-### Backend Setup
+See [DEV_SETUP.md](DEV_SETUP.md). In short:
 
 ```bash
-cd server
-npm install
-cp .env.example .env
-# Configure .env with your credentials
-npm run prisma:generate
-npm run prisma:migrate
-npm run dev
+pnpm install && pnpm build:packages
+cp .env.example .env && pnpm docker:up
+cp env.example.txt apps/server/.env      # then fill in the passwords and secrets
+pnpm --filter @latike/server prisma:migrate
+pnpm dev:server
 ```
 
-Server runs on `http://localhost:5000`  
-API Docs: `http://localhost:5000/api-docs`
+The mobile app and the old API: [DOCKER_SETUP.md](DOCKER_SETUP.md).
 
-## ✨ Features
+## Contributing
 
-### Customer Features
-- Browse and search events
-- Filter by category, date, location
-- Purchase tickets with Stripe
-- Receive QR code tickets via email
-- View ticket history
-- Mobile ticket wallet
-
-### Host Features
-- Create and manage events
-- Configure multiple ticket types
-- Upload event images (Cloudinary)
-- Scan QR codes for check-in
-- View real-time sales analytics
-- Track attendee data
-
-### Admin Features
-- User management
-- Event moderation and approval
-- Payment oversight
-- Platform analytics
-- Dispute resolution
-
-## 🔐 Security
-
-- JWT authentication with refresh tokens
-- Bcrypt password hashing
-- Rate limiting
-- CORS protection
-- Helmet.js security headers
-- QR code signing and verification
-- Role-based access control (CUSTOMER, HOST, ADMIN)
-
-## 📊 Database Schema
-
-- **Users** - Authentication and profiles
-- **Events** - Event details and metadata
-- **TicketTypes** - Pricing tiers per event
-- **Orders** - Purchase records
-- **Tickets** - Individual tickets with QR codes
-- **Payments** - Stripe payment tracking
-- **CheckIns** - Ticket validation logs
-
-## 🎯 API Endpoints
-
-### Authentication
-- `POST /api/v1/auth/register` - User registration
-- `POST /api/v1/auth/login` - User login
-- `POST /api/v1/auth/refresh` - Refresh access token
-- `GET /api/v1/auth/profile` - Get user profile
-
-### Events
-- `GET /api/v1/events` - List all events
-- `GET /api/v1/events/:id` - Get event details
-- `POST /api/v1/events` - Create event (HOST)
-- `PUT /api/v1/events/:id` - Update event (HOST)
-- `DELETE /api/v1/events/:id` - Delete event (HOST)
-
-### Tickets
-- `POST /api/v1/tickets/purchase` - Purchase tickets
-- `POST /api/v1/tickets/confirm-payment` - Confirm payment
-- `POST /api/v1/tickets/scan` - Scan QR code (HOST)
-- `GET /api/v1/tickets/my-tickets` - Get user tickets
-
-Full API documentation available at `/api-docs` when server is running.
-
-## 📱 Mobile App (In Development)
-
-The React Native mobile app will serve both customers and hosts:
-- Unified authentication
-- Role-based UI (Customer vs Host views)
-- Redux Toolkit for state management
-- RTK Query for API integration
-- QR code scanning capability
-
-## 🎨 Admin Dashboard (In Development)
-
-Next.js admin panel with:
-- Server-side rendering
-- Real-time analytics
-- User and event management
-- Payment monitoring
-- System health dashboard
-
-## 🔄 Development Workflow
-
-1. **Backend Development**: `cd server && npm run dev`
-2. **Mobile Development**: `cd mobile && npm start` (coming soon)
-3. **Admin Development**: `cd admin && npm run dev` (coming soon)
-4. **Web Client**: `cd client && npm run dev`
-
-## 📦 Deployment
-
-### Backend
-- Docker containerization
-- AWS/DigitalOcean deployment
-- PostgreSQL managed database
-- Environment-based configuration
-
-### Mobile
-- iOS App Store
-- Google Play Store
-- Over-the-air updates
-
-### Admin & Web
-- Vercel/Netlify deployment
-- CDN integration
-- SSL/HTTPS enabled
-
-## 🧪 Testing
-
-```bash
-# Backend tests
-cd server
-npm test
-
-# Mobile tests
-cd mobile
-npm test
-
-# Admin tests
-cd admin
-npm test
-```
-
-## 📄 License
-
-ISC
-
-## 🤝 Contributing
-
-This is a private project. For questions or issues, contact the development team.
-
-## 📞 Support
-
-- API Documentation: `http://localhost:5000/api-docs`
-- Setup Guide: [SETUP.md](./SETUP.md)
-- Database Studio: `npm run prisma:studio` (in server directory)
-
----
-
-**Built with ❤️ for seamless event experiences**
+Read [CLAUDE.md](CLAUDE.md) for the working rules: one feature per branch, conventional commits, and tests that prove each change.

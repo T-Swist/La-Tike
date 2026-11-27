@@ -1,0 +1,39 @@
+import { validateEnv } from './env';
+
+const valid = {
+  DATABASE_URL: 'postgresql://u:p@localhost:5433/latike',
+  REDIS_URL: 'redis://localhost:6381',
+  JWT_SECRET: 'a'.repeat(32),
+  JWT_REFRESH_SECRET: 'b'.repeat(32),
+  TICKET_QR_SECRET: 'c'.repeat(32),
+};
+
+describe('validateEnv', () => {
+  it('accepts a complete config and applies defaults', () => {
+    const env = validateEnv({ ...valid, CORS_ORIGINS: 'http://localhost:3000, http://localhost:3002' });
+    expect(env.PORT).toBe(3001);
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.CORS_ORIGINS).toEqual(['http://localhost:3000', 'http://localhost:3002']);
+    expect(env.CORS_WILDCARD_DOMAINS).toEqual([]);
+  });
+
+  it.each(['DATABASE_URL', 'REDIS_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET', 'TICKET_QR_SECRET'])(
+    'refuses to start without %s, in development too',
+    (key) => {
+      const raw: Record<string, unknown> = { ...valid };
+      delete raw[key];
+      expect(() => validateEnv(raw)).toThrow(key);
+    },
+  );
+
+  it('refuses short and placeholder secrets', () => {
+    expect(() => validateEnv({ ...valid, JWT_SECRET: 'short' })).toThrow('at least 32');
+    expect(() =>
+      validateEnv({ ...valid, JWT_SECRET: 'change-me-change-me-change-me-change-me' }),
+    ).toThrow('placeholder');
+  });
+
+  it('refuses the same secret for access and refresh tokens', () => {
+    expect(() => validateEnv({ ...valid, JWT_REFRESH_SECRET: valid.JWT_SECRET })).toThrow('differ');
+  });
+});

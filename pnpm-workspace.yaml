@@ -1,0 +1,47 @@
+# apps/mobile is deliberately NOT listed: it keeps npm and its own
+# package-lock.json until EAS builds are verified under pnpm
+# (docs/specs/2026-11-27-platform-decisions.md, D8).
+# server/ and shared/ (old Express API) are not listed either; they are removed in Phase 4.
+packages:
+  - apps/server
+  - apps/web
+  - apps/portal
+  - packages/*
+
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  argon2: true
+  esbuild: true
+  '@scarf/scarf': false
+
+# Security overrides. Each entry names the advisory and the parent that pins
+# the vulnerable release. Never add open-ended ">=" targets, and never run
+# `pnpm audit --fix`.
+overrides:
+  # GHSA-v422-hmwv-36x6 GHSA-27r3-jxmh-p828; pinned by @nestjs/platform-express
+  body-parser@^1.0.0: ^1.20.9
+  # GHSA-7589-6fvf-x4pw; pinned by @prisma/config
+  effect@^3.0.0: ^3.22.1
+  # GHSA-mh29-5h37-fv8m GHSA-h67p-54hq-rp68 GHSA-52cp-r559-cp3m GHSA-5p4m-2wfm-xmqj GHSA-2883-xcg3-v3hh; pinned by @nestjs/swagger
+  js-yaml@^4.0.0: ^4.3.2
+  # GHSA-r5fr-rjxr-66jc GHSA-xxjr-mmjv-4gpg; pinned by @nestjs/config
+  lodash@^4.0.0: ^4.18.0
+  # GHSA-xf7r-hgr6-v32p GHSA-v52c-386h-88mc GHSA-5528-5vmv-3xc2 GHSA-72gw-mp4g-v24j GHSA-3p4h-7m6x-2hcm GHSA-wc9g-mqfw-jrwm GHSA-qvfw-j98x-7q72 GHSA-535w-7cp7-47q4 GHSA-q7qp-rjg7-q26m; pinned by @nestjs/platform-express
+  multer@^2.0.0: ^2.5.0
+  # GHSA-q8mj-m7cp-5q26 GHSA-x5fp-wj9c-mxmx GHSA-4mjr-xmp4-gh2g GHSA-6pq8-jhm2-2vcw; body-parser 1 pins ~6.14
+  qs@^6.0.0: ^6.16.1
+  # GHSA-5v7r-6r5c-r473 GHSA-j47w-4g3g-c36v; Nest 11.2.11 ships the same FileTypeValidator with file-type 21.3.4 (same override as Nemis)
+  # remove when @nestjs/common leaves 10.x
+  '@nestjs/common@^10.0.0>file-type': ^21.3.4
+
+# Audit exceptions: advisories whose only fix is a breaking upgrade. Each has a
+# reason, a guard test and the condition for removing it.
+auditConfig:
+  ignoreGhsas:
+    # @nestjs/core <= 11.1.17: injected Server-Sent Events lines. Fixed only in 11.1.18;
+    # 10.4.22 is the last Nest 10. La-Tike has no SSE endpoints, guarded by
+    # apps/server/src/common/audit-exception-guards.spec.ts. Remove when the server runs Nest >= 11.1.18.
+    - GHSA-36xv-jgw5-4q75

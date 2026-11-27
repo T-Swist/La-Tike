@@ -1,0 +1,121 @@
+// La-Tike database schema.
+// Tables are snake_case via @@map. Money is always Int minor units + currency.
+// Relations that carry history (audit, later orders/payments) use Restrict, never Cascade.
+// Rules Prisma can't express (CHECKs, NULLS NOT DISTINCT, triggers) live in the
+// migration SQL; each is noted on its model.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Keep in sync with PlatformRole in @latike/types (enum-sync.spec.ts checks).
+enum PlatformRole {
+  SUPER_ADMIN
+  PLATFORM_ADMIN
+  SUPPORT
+  ORGANIZER_OWNER
+  ORGANIZER_STAFF
+  ATTENDEE
+}
+
+/// Keep in sync with OrganizerModule in @latike/types (enum-sync.spec.ts checks).
+enum OrganizerModule {
+  EVENTS
+  TICKETING
+  ORDERS
+  CHECK_IN
+  FINANCE
+  MARKETING
+  REPORTS
+  TEAM
+}
+
+/// New actions are added by the phase that introduces them.
+enum AuditAction {
+  USER_CREATED
+  USER_UPDATED
+  USER_DEACTIVATED
+  USER_REACTIVATED
+  MEMBERSHIP_GRANTED
+  MEMBERSHIP_CHANGED
+  MEMBERSHIP_REVOKED
+}
+
+/// A person. Attendees may have only a phone or only an email; staff and admins
+/// always have an email (enforced by the service).
+/// Migration SQL: CHECK (email IS NOT NULL OR phone IS NOT NULL);
+///                CHECK (email = lower(email)); phone is E.164 (CHECK phone ~ '^\+[1-9][0-9]{6,14}$').
+model User {
+  id              String    @id @default(uuid())
+  email           String?   @unique
+  /// E.164, e.g. +231770123456
+  phone           String?   @unique
+  /// Null for phone-only accounts that sign in with a one-time code.
+  passwordHash    String?
+  firstName       String
+  lastName        String
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  isActive        Boolean   @default(true)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  memberships Membership[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+/// What a user may do. One row per (user, organizer, role). organizerId is null
+/// for platform roles (admins, support) and for the plain ATTENDEE role.
+/// Migration SQL: the unique index is NULLS NOT DISTINCT, so a user can't hold
+/// the same platform role twice.
+/// organizerId gets its foreign key when Organizer arrives in Phase 3.
+model Membership {
+  id          String            @id @default(uuid())
+  userId      String
+  organizerId String?
+  role        PlatformRole
+  /// Only meaningful for ORGANIZER_STAFF; owners and admins have every module.
+  modules     OrganizerModule[] @default([])
+  title       String?
+  isActive    Boolean           @default(true)
+  assignedAt  DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, organizerId, role])
+  @@index([userId])
+  @@index([organizerId])
+  @@index([role])
+  @@map("memberships")
+}
+
+/// Append-only record of who changed what. Written through AuditService.log(),
+/// which never throws. userId is null for system jobs (e.g. hold expiry).
+model AuditLog {
+  id         String      @id @default(uuid())
+  userId     String?
+  /// Email or phone at the time of the action, so the entry stays readable.
+  actorLabel String?
+  action     AuditAction
+  entityType String
+  entityId   String?
+  changes    Json?
+  metadata   Json?
+  timestamp  DateTime    @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([timestamp])
+  @@map("audit_logs")
+}
