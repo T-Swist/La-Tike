@@ -23,7 +23,13 @@ const doorStaff: AuthUser = {
   role: 'ORGANIZER_STAFF',
   organizerId: 'org-1',
   memberships: [
-    { role: 'ORGANIZER_STAFF', organizerId: 'org-1', modules: ['CHECK_IN'], title: 'Door staff' },
+    {
+      role: 'ORGANIZER_STAFF',
+      organizerId: 'org-1',
+      organizerName: null,
+      modules: ['CHECK_IN'],
+      title: 'Door staff',
+    },
   ],
 };
 

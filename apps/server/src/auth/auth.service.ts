@@ -13,6 +13,7 @@ import type { Response } from 'express';
 import {
   ATTENDEE_CONTEXTS,
   ErrorCode,
+  ORGANIZER_ROLES,
   PlatformRole,
   type AppContext,
   type AuthResult,
@@ -31,17 +32,12 @@ import { hashPassword, verifyPassword } from './services/password';
 import { RateLimitService, tooManyRequests } from './services/rate-limit.service';
 import { SessionService } from './services/session.service';
 import { ACCESS_TOKEN_TTL_SECONDS, TokenService } from './services/token.service';
+import { ACTIVE_MEMBERSHIPS, toAuthMembership, type UserWithMemberships } from './memberships';
 import { cookieNames, sessionIdentity } from './sign-in-rules';
 
 const WRONG_CREDENTIALS = 'Email or password is incorrect.';
 const LOCK_SECONDS = 15 * 60;
 const MAX_WRONG_PASSWORDS = 5;
-
-const ACTIVE_MEMBERSHIPS = {
-  memberships: { where: { isActive: true }, orderBy: { assignedAt: 'desc' as const } },
-} satisfies Prisma.UserInclude;
-
-type UserWithMemberships = Prisma.UserGetPayload<{ include: typeof ACTIVE_MEMBERSHIPS }>;
 
 /** Thrown where a sign-in comes through an app the account (or method) can't use. */
 function wrongApp(message: string): ForbiddenException {
@@ -263,6 +259,33 @@ export class AuthService {
     return { signedOut: true };
   }
 
+  /**
+   * Moves the session to another organizer the user belongs to. The session
+   * takes the role the user holds there; a fresh access token carries it.
+   */
+  async switchOrganizer(
+    user: UserContext,
+    organizerId: string,
+    res: Response,
+  ): Promise<{ user: AuthUser; accessToken?: string }> {
+    const target = user.memberships.find(
+      (m) => m.organizerId === organizerId && ORGANIZER_ROLES.includes(m.role),
+    );
+    if (!target) throw new ForbiddenException("You aren't on that organizer's team.");
+
+    const identity = { role: target.role, organizerId };
+    if (!(await this.sessions.setIdentity(user.sid, identity))) {
+      throw new UnauthorizedException('Your session has ended. Please sign in again.');
+    }
+    const accessToken = await this.tokens.sign({ sub: user.userId, sid: user.sid, ...identity, ctx: user.appContext });
+    const names = cookieNames(user.appContext);
+    if (names) {
+      res.cookie(names.access, accessToken, { ...this.cookieOptions(), maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000 });
+    }
+    this.logger.log(`Switched organizer: user=${user.userId} organizer=${organizerId}`);
+    return { user: toAuthUser({ ...user, ...identity }), ...(names ? {} : { accessToken }) };
+  }
+
   private async createPhoneUser(phone: string, firstName: string, lastName: string): Promise<UserWithMemberships> {
     try {
       const user = await this.prisma.user.create({
@@ -317,10 +340,8 @@ export class AuthService {
         data: [{ userId: user.id, role: PlatformRole.ATTENDEE }],
         skipDuplicates: true,
       });
-      memberships = (await this.prisma.membership.findMany({
-        where: { userId: user.id, isActive: true },
-        orderBy: { assignedAt: 'desc' },
-      })) as typeof memberships;
+      memberships = (await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, include: ACTIVE_MEMBERSHIPS }))
+        .memberships;
     }
 
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
@@ -336,12 +357,7 @@ export class AuthService {
       lastName: user.lastName,
       role: identity.role,
       organizerId: identity.organizerId,
-      memberships: memberships.map((m) => ({
-        role: m.role,
-        organizerId: m.organizerId,
-        modules: m.modules,
-        title: m.title,
-      })),
+      memberships: memberships.map(toAuthMembership),
     });
     if (cookieNames(ctx)) {
       this.setCookies(res, ctx, accessToken, sid, refreshToken);

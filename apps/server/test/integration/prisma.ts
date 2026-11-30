@@ -20,7 +20,8 @@ export function testPrisma(): PrismaClient {
 }
 
 /**
- * Empties every table except Prisma's migration ledger. Uses
+ * Empties every table except Prisma's migration ledger and reference data
+ * seeded by migrations (categories). Uses
  * session_replication_role = replica to skip triggers and foreign-key checks,
  * so table order doesn't matter (needs the superuser role the local Docker
  * Postgres provides).
@@ -33,7 +34,7 @@ export async function resetData(prisma: PrismaClient): Promise<void> {
       DECLARE t text;
       BEGIN
         FOR t IN SELECT tablename FROM pg_tables
-                 WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+                 WHERE schemaname = 'public' AND tablename NOT IN ('_prisma_migrations', 'categories')
         LOOP
           EXECUTE format('DELETE FROM %I', t);
         END LOOP;

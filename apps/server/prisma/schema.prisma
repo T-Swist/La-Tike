@@ -43,6 +43,43 @@ enum AuditAction {
   MEMBERSHIP_GRANTED
   MEMBERSHIP_CHANGED
   MEMBERSHIP_REVOKED
+  ORGANIZER_APPLIED
+  ORGANIZER_APPROVED
+  ORGANIZER_REJECTED
+  ORGANIZER_SUSPENDED
+  ORGANIZER_TRUST_CHANGED
+  EVENT_SUBMITTED
+  EVENT_PUBLISHED
+  EVENT_REJECTED
+  EVENT_CANCELLED
+  EVENT_ARCHIVED
+}
+
+/// Keep in sync with Currency in @latike/types (enum-sync.spec.ts checks).
+enum Currency {
+  USD
+  LRD
+}
+
+/// Keep in sync with OrganizerStatus in @latike/types (enum-sync.spec.ts checks).
+enum OrganizerStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+/// Keep in sync with EventStatus in @latike/types (enum-sync.spec.ts checks).
+/// Allowed changes are enforced by the latike_event_guard trigger:
+/// DRAFT -> PENDING_REVIEW -> PUBLISHED -> SALES_CLOSED -> ENDED -> ARCHIVED, plus CANCELLED.
+enum EventStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  SALES_CLOSED
+  ENDED
+  ARCHIVED
+  CANCELLED
 }
 
 /// A person. Attendees may have only a phone or only an email; staff and admins
@@ -65,9 +102,13 @@ model User {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  memberships      Membership[]
-  auditLogs        AuditLog[]
-  activationTokens ActivationToken[]
+  memberships        Membership[]
+  auditLogs          AuditLog[]
+  activationTokens   ActivationToken[]
+  organizersApplied  Organizer[]       @relation("OrganizerApplicant")
+  organizersReviewed Organizer[]       @relation("OrganizerReviewer")
+  eventsCreated      Event[]           @relation("EventCreator")
+  eventsReviewed     Event[]           @relation("EventReviewer")
 
   @@map("users")
 }
@@ -76,7 +117,6 @@ model User {
 /// for platform roles (admins, support) and for the plain ATTENDEE role.
 /// Migration SQL: the unique index is NULLS NOT DISTINCT, so a user can't hold
 /// the same platform role twice.
-/// organizerId gets its foreign key when Organizer arrives in Phase 3.
 model Membership {
   id          String            @id @default(uuid())
   userId      String
@@ -89,7 +129,8 @@ model Membership {
   assignedAt  DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  organizer Organizer? @relation(fields: [organizerId], references: [id], onDelete: Restrict)
 
   @@unique([userId, organizerId, role])
   @@index([userId])
@@ -135,4 +176,162 @@ model ActivationToken {
 
   @@index([userId])
   @@map("activation_tokens")
+}
+
+/// A business that runs events. Created by an application that a platform
+/// admin approves; the applicant then becomes ORGANIZER_OWNER.
+/// Migration SQL: one PENDING application per user (partial unique index);
+/// contactPhone is E.164 and contactEmail lower-case (CHECKs).
+model Organizer {
+  id           String          @id @default(uuid())
+  /// Fixed at creation so public links keep working.
+  slug         String          @unique
+  name         String
+  description  String?
+  contactPhone String
+  contactEmail String
+  city         String?
+  status       OrganizerStatus @default(PENDING)
+  /// Trusted organizers publish events without admin review.
+  isTrusted    Boolean         @default(false)
+  createdById  String
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  createdBy   User         @relation("OrganizerApplicant", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy  User?        @relation("OrganizerReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  memberships Membership[]
+  venues      Venue[]
+  events      Event[]
+
+  @@index([status])
+  @@index([createdById])
+  @@map("organizers")
+}
+
+model Venue {
+  id          String   @id @default(uuid())
+  organizerId String
+  name        String
+  address     String
+  city        String
+  /// A map link (e.g. Google Maps) people can open on their phone.
+  mapUrl      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organizer Organizer @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  events    Event[]
+
+  @@index([organizerId])
+  @@map("venues")
+}
+
+/// Seeded by the catalog migration; admin editing comes later.
+model Category {
+  id        String  @id @default(uuid())
+  slug      String  @unique
+  name      String
+  sortOrder Int     @default(0)
+  events    Event[]
+
+  @@map("categories")
+}
+
+/// Migration SQL (catalog): status changes, completeness on submit/publish and
+/// the currency lock are enforced by the latike_event_guard trigger.
+model Event {
+  id           String      @id @default(uuid())
+  organizerId  String
+  /// Fixed at creation so shared links keep working.
+  slug         String      @unique
+  title        String
+  summary      String?
+  description  String      @default("")
+  categoryId   String
+  venueId      String?
+  isOnline     Boolean     @default(false)
+  onlineUrl    String?
+  /// One currency per event (D2); its ticket types are priced in it.
+  currency     Currency
+  timeZone     String      @default("Africa/Monrovia")
+  status       EventStatus @default(DRAFT)
+  submittedAt  DateTime?
+  publishedAt  DateTime?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  cancelledAt  DateTime?
+  cancelReason String?
+  createdById  String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  organizer   Organizer      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  venue       Venue?         @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  createdBy   User           @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy  User?          @relation("EventReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  sessions    EventSession[]
+  ticketTypes TicketType[]
+
+  @@index([organizerId])
+  @@index([status])
+  @@index([categoryId])
+  @@map("events")
+}
+
+/// A dated occurrence of an event. All inventory hangs off sessions.
+/// Migration SQL: CHECK endsAt > startsAt; latike_event_child_guard refuses
+/// changes while the event is ended, cancelled or archived.
+model EventSession {
+  id        String   @id @default(uuid())
+  eventId   String
+  startsAt  DateTime
+  endsAt    DateTime
+  /// Optional name, e.g. "Day 2" or "Morning slot".
+  label     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event       Event        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketTypes TicketType[]
+
+  @@index([eventId])
+  @@index([startsAt])
+  @@map("event_sessions")
+}
+
+/// A class of admission. sessionId null = valid for every session of the event.
+/// capacity is per session. Priced in the event's currency (integer minor units).
+/// Migration SQL: CHECKs on price, capacity, order limits and sales window; the
+/// session must belong to the same event; same event-state guard as sessions.
+model TicketType {
+  id               String    @id @default(uuid())
+  eventId          String
+  sessionId        String?
+  name             String
+  description      String?
+  priceMinor       Int
+  capacity         Int
+  salesStartAt     DateTime?
+  salesEndAt       DateTime?
+  minPerOrder      Int       @default(1)
+  maxPerOrder      Int       @default(10)
+  requiresApproval Boolean   @default(false)
+  /// Not listed publicly (sold with an access code, Phase 8).
+  isHidden         Boolean   @default(false)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  event   Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  session EventSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([eventId])
+  @@index([sessionId])
+  @@map("ticket_types")
 }

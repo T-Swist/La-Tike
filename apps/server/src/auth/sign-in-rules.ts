@@ -3,7 +3,6 @@ import {
   AppContext,
   ORGANIZER_ROLES,
   PlatformRole,
-  type AuthMembership,
 } from '@latike/types';
 
 const CONTEXTS = new Set<string>(Object.values(AppContext));
@@ -33,7 +32,9 @@ export function cookieNames(context: AppContext): CookieNames | null {
 /** Highest first: the role a portal or scanner session acts as when the user holds several. */
 const ADMIN_ORDER: readonly PlatformRole[] = ADMIN_ROLES;
 
-interface DatedMembership extends AuthMembership {
+interface DatedMembership {
+  role: PlatformRole;
+  organizerId: string | null;
   assignedAt: Date;
 }
 

@@ -81,7 +81,13 @@ describe('portal routing', () => {
 });
 
 const staff = (modules: string[], organizerId = 'org-1'): AuthMembership[] => [
-  { role: 'ORGANIZER_STAFF', organizerId, modules: modules as never, title: 'Door staff' },
+  {
+    role: 'ORGANIZER_STAFF',
+    organizerId,
+    organizerName: null,
+    modules: modules as never,
+    title: 'Door staff',
+  },
 ];
 
 describe('organizer sidebar', () => {
@@ -96,7 +102,13 @@ describe('organizer sidebar', () => {
 
   it('shows owners everything, and nothing in another organizer', () => {
     const owner: AuthMembership[] = [
-      { role: 'ORGANIZER_OWNER', organizerId: 'org-1', modules: [], title: null },
+      {
+        role: 'ORGANIZER_OWNER',
+        organizerId: 'org-1',
+        organizerName: null,
+        modules: [],
+        title: null,
+      },
     ];
     expect(visible(owner)).toHaveLength(ORGANIZER_NAV.length);
     expect(visible(owner, 'org-2')).toEqual([]);
@@ -124,10 +136,10 @@ describe('organizer sidebar', () => {
 describe('admin sidebar', () => {
   it('hides user management from support staff; super admins see everything', () => {
     const support: AuthMembership[] = [
-      { role: 'SUPPORT', organizerId: null, modules: [], title: null },
+      { role: 'SUPPORT', organizerId: null, organizerName: null, modules: [], title: null },
     ];
     const superAdmin: AuthMembership[] = [
-      { role: 'SUPER_ADMIN', organizerId: null, modules: [], title: null },
+      { role: 'SUPER_ADMIN', organizerId: null, organizerName: null, modules: [], title: null },
     ];
     expect(ADMIN_NAV.filter((i) => canOpenAdminItem(i, support)).map((i) => i.name)).not.toContain(
       'Users',

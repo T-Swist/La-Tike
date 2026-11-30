@@ -69,6 +69,29 @@ export function createUser(
 
 export const TEST_PASSWORD = 'correct horse battery';
 
+/** An approved organizer with this id (memberships only count in approved organizers). */
+export async function ensureOrganizer(
+  prisma: PrismaClient,
+  id: string,
+  createdById: string,
+  data: Partial<{ isTrusted: boolean; status: 'PENDING' | 'APPROVED' | 'SUSPENDED' }> = {},
+) {
+  return prisma.organizer.upsert({
+    where: { id },
+    update: {},
+    create: {
+      id,
+      slug: `${id}-slug`,
+      name: `Organizer ${id}`,
+      contactPhone: '+231770000000',
+      contactEmail: `${id}@test.latike`,
+      status: 'APPROVED',
+      createdById,
+      ...data,
+    },
+  });
+}
+
 /** A user who can sign in with TEST_PASSWORD, holding the given memberships. */
 export async function createMember(
   prisma: PrismaClient,
@@ -77,6 +100,7 @@ export async function createMember(
   const user = await createUser(prisma);
   await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(TEST_PASSWORD) } });
   for (const m of memberships) {
+    if (m.organizerId) await ensureOrganizer(prisma, m.organizerId, user.id);
     await prisma.membership.create({
       data: { userId: user.id, role: m.role, organizerId: m.organizerId ?? null, modules: m.modules ?? [] },
     });

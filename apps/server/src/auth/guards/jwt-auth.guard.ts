@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
 import type { AuthedRequest } from '../../common/interfaces/user-context';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ACTIVE_MEMBERSHIPS, toAuthMembership } from '../memberships';
 import { SessionService } from '../services/session.service';
 import { TokenService } from '../services/token.service';
 import { cookieNames, parseAppContext } from '../sign-in-rules';
@@ -48,7 +49,7 @@ export class JwtAuthGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
-      include: { memberships: { where: { isActive: true }, orderBy: { assignedAt: 'desc' } } },
+      include: ACTIVE_MEMBERSHIPS,
     });
     if (!user || !user.isActive) throw new UnauthorizedException(SESSION_ENDED);
 
@@ -67,12 +68,7 @@ export class JwtAuthGuard implements CanActivate {
       lastName: user.lastName,
       role: session.role,
       organizerId,
-      memberships: user.memberships.map((m) => ({
-        role: m.role,
-        organizerId: m.organizerId,
-        modules: m.modules,
-        title: m.title,
-      })),
+      memberships: user.memberships.map(toAuthMembership),
       appContext: session.ctx,
     };
     return true;

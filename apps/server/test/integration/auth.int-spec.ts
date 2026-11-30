@@ -5,7 +5,15 @@ import request, { type Response } from 'supertest';
 import { ActivationService } from '../../src/auth/services/activation.service';
 import { BaseAccess, Modules } from '../../src/common/decorators/modules.decorator';
 import { Roles } from '../../src/common/decorators/roles.decorator';
-import { bootApp, CapturedSms, createMember, createUser, resetRedis, TEST_PASSWORD } from './fixtures';
+import {
+  bootApp,
+  CapturedSms,
+  createMember,
+  createUser,
+  ensureOrganizer,
+  resetRedis,
+  TEST_PASSWORD,
+} from './fixtures';
 import { resetData, testPrisma } from './prisma';
 
 /** Test-only organizer endpoints, to exercise the guards through the real pipeline. */
@@ -89,7 +97,7 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
 
       const me = await http().get('/api/v1/auth/me').set(WEB).set('Cookie', cookieHeader(cookies)).expect(200);
       expect(me.body.data.user.memberships).toEqual([
-        { role: 'ATTENDEE', organizerId: null, modules: [], title: null },
+        { role: 'ATTENDEE', organizerId: null, organizerName: null, modules: [], title: null },
       ]);
     });
 
@@ -293,6 +301,7 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
 
     it('activation sets the password once; the link then stops working', async () => {
       const invited = await createUser(prisma);
+      await ensureOrganizer(prisma, 'org-1', invited.id);
       await prisma.membership.create({ data: { userId: invited.id, role: 'ORGANIZER_STAFF', organizerId: 'org-1' } });
       const token = await app.get(ActivationService).issue(invited.id);
 

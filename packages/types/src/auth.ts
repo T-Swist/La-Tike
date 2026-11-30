@@ -85,6 +85,8 @@ export type RefreshBodyInput = z.infer<typeof refreshBodySchema>;
 export interface AuthMembership {
   role: PlatformRole;
   organizerId: string | null;
+  /** For the organizer switcher; null for platform roles. */
+  organizerName: string | null;
   modules: OrganizerModule[];
   title: string | null;
 }

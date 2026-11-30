@@ -10,6 +10,7 @@ import { Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
 import type { Request, Response } from 'express';
 import { ErrorCode, type ApiErrorResponse, type FieldError } from '@latike/types';
+import { EVENT_ERROR_CODES, EVENT_MESSAGES, eventViolation } from '../../events/event-violation';
 
 const KNOWN_CODES = new Set<string>(Object.values(ErrorCode));
 
@@ -88,6 +89,17 @@ function prismaError(exception: unknown): Mapped | null {
     default:
       return null;
   }
+}
+
+/** A refusal from an event lifecycle trigger. Its raw text has ids, so only the mapped sentence is sent. */
+function lifecycleError(exception: unknown): Mapped | null {
+  const code = eventViolation(exception);
+  if (!code) return null;
+  return {
+    status: HttpStatus.CONFLICT,
+    errorCode: EVENT_ERROR_CODES[code] ?? ErrorCode.CONFLICT,
+    message: EVENT_MESSAGES[code],
+  };
 }
 
 /** body-parser errors reach the filter as plain errors with a `type`. */
@@ -183,7 +195,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let mapped: Mapped | null =
       exception instanceof HttpException
         ? httpError(exception)
-        : (prismaError(exception) ?? bodyParserError(exception));
+        : (lifecycleError(exception) ?? prismaError(exception) ?? bodyParserError(exception));
 
     // Every server-side failure gets a reference and a log line. A 503 keeps
     // its deliberate message ("the database is unreachable"); any other 5xx or

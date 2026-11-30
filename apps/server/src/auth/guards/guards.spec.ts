@@ -37,7 +37,7 @@ class OpenController {
 }
 
 function membership(role: string, organizerId: string | null, modules: string[] = []): AuthMembership {
-  return { role: role as never, organizerId, modules: modules as never, title: null };
+  return { role: role as never, organizerId, organizerName: null, modules: modules as never, title: null };
 }
 
 function user(memberships: AuthMembership[], organizerId: string | null): UserContext {

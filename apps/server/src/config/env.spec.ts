@@ -40,7 +40,14 @@ describe('validateEnv', () => {
   });
 
   it('refuses the console SMS provider in production', () => {
-    expect(() => validateEnv({ ...valid, NODE_ENV: 'production' })).toThrow('SMS_PROVIDER');
+    expect(() =>
+      validateEnv({ ...valid, NODE_ENV: 'production', PORTAL_URL: 'https://portal.latike.com' }),
+    ).toThrow('SMS_PROVIDER');
+  });
+
+  it('defaults PORTAL_URL in development but requires it in production', () => {
+    expect(validateEnv(valid).PORTAL_URL).toBe('http://localhost:3002');
+    expect(() => validateEnv({ ...valid, NODE_ENV: 'production' })).toThrow('PORTAL_URL');
   });
 
   it('refuses the same secret for access and refresh tokens', () => {

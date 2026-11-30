@@ -37,6 +37,8 @@ export const envSchema = z.object({
   SESSION_TTL_SECONDS: z.coerce.number().int().min(300).default(60 * 60 * 24 * 30),
   /** Who sends sign-in codes. "console" only logs them, for development. */
   SMS_PROVIDER: z.enum(['console']).default('console'),
+  /** Where the organizer portal runs; activation links point here. Required in production. */
+  PORTAL_URL: z.url({ error: 'PORTAL_URL must be a full URL' }).default('http://localhost:3002'),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -50,6 +52,11 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   }
   if (parsed.data.JWT_SECRET === parsed.data.JWT_REFRESH_SECRET) {
     throw new Error('Invalid server configuration:\n  - JWT_REFRESH_SECRET must differ from JWT_SECRET');
+  }
+  if (parsed.data.NODE_ENV === 'production' && !raw.PORTAL_URL) {
+    throw new Error(
+      'Invalid server configuration:\n  - PORTAL_URL is required in production (activation links point to it)',
+    );
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.SMS_PROVIDER === 'console') {
     throw new Error(

@@ -8,6 +8,7 @@ import {
   otpVerifySchema,
   refreshBodySchema,
   registerSchema,
+  switchOrganizerSchema,
   type ActivateInput,
   type AppContext,
   type LoginInput,
@@ -130,6 +131,17 @@ export class AuthController {
   @ApiOperation({ summary: 'Sign out of every session on every device' })
   logoutAll(@CurrentUser() user: UserContext, @Res({ passthrough: true }) res: Response) {
     return this.auth.logoutAll(user, res);
+  }
+
+  @Post('switch-organizer')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Work in another organizer you belong to' })
+  switchOrganizer(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(switchOrganizerSchema)) body: { organizerId: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.auth.switchOrganizer(user, body.organizerId, res);
   }
 
   @Get('me')

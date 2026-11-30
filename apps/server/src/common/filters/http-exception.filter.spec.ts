@@ -40,6 +40,19 @@ describe('HttpExceptionFilter', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it('maps an event lifecycle trigger refusal to a 409 without echoing the database text', () => {
+    const fromTrigger = prismaKnown('P2010', { message: 'EVENT_CANCELLED: event 3f2a... is cancelled' });
+    const { status, body } = run(fromTrigger);
+    expect(status).toBe(409);
+    expect(body.errorCode).toBe('EVENT_CANCELLED');
+    expect(body.message).toBe('This event was cancelled, so its dates and tickets can no longer be changed.');
+    expect(JSON.stringify(body)).not.toContain('3f2a');
+
+    const incomplete = run(new Error('EVENT_INCOMPLETE: event x needs a session'));
+    expect(incomplete.status).toBe(409);
+    expect(incomplete.body.errorCode).toBe('CONFLICT');
+  });
+
   it('builds the contract shape and drops the query string from path', () => {
     const { status, body } = run(new BadRequestException('Pick a date in the future.'));
     expect(status).toBe(400);

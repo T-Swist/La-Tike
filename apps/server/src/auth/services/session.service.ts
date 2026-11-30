@@ -105,6 +105,14 @@ export class SessionService {
     }
   }
 
+  /** Changes what the session acts as (organizer switching). Keeps its expiry. */
+  async setIdentity(sid: string, identity: { role: PlatformRole; organizerId: string | null }): Promise<boolean> {
+    const session = await this.get(sid);
+    if (!session) return false;
+    await this.redis.client.set(sessKey(sid), JSON.stringify({ ...session, ...identity }), 'KEEPTTL');
+    return true;
+  }
+
   async rotate(sid: string, refreshToken: string, ctx: AppContext): Promise<RefreshOutcome> {
     const session = await this.get(sid);
     if (!session) return { status: 'missing' };

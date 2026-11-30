@@ -13,7 +13,11 @@ Three branches, each reviewable on its own:
 - **3B `feat/catalog-portal`:** "Become an organizer" (web), admin review queues, organizer event wizard, sessions and ticket types, venues, team page, organizer switcher.
 - **3C `feat/catalog-web`:** public home in the client's look, browse and search, server-rendered event and organizer pages. `client/` is removed at the end.
 
-## 3A. Server
+## 3A. Server (`feat/catalog-server`, done)
+
+Delivered as planned. Two notes:
+- **Trigger fix:** the first version of the child guard read `NEW."sessionId"` on session rows, because PL/pgSQL does not short-circuit `AND`. The API tests caught it, and migration `catalog_child_guard_fix` replaces the function.
+- **Test reset:** it keeps `categories`, which the migration seeds.
 
 ### Data
 - **`Organizer`:**
