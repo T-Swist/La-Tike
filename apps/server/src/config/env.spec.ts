@@ -33,6 +33,16 @@ describe('validateEnv', () => {
     ).toThrow('placeholder');
   });
 
+  it('defaults sessions to 30 days and SMS to the console', () => {
+    const env = validateEnv(valid);
+    expect(env.SESSION_TTL_SECONDS).toBe(2_592_000);
+    expect(env.SMS_PROVIDER).toBe('console');
+  });
+
+  it('refuses the console SMS provider in production', () => {
+    expect(() => validateEnv({ ...valid, NODE_ENV: 'production' })).toThrow('SMS_PROVIDER');
+  });
+
   it('refuses the same secret for access and refresh tokens', () => {
     expect(() => validateEnv({ ...valid, JWT_REFRESH_SECRET: valid.JWT_SECRET })).toThrow('differ');
   });

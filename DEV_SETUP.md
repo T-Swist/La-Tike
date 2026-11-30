@@ -58,7 +58,7 @@ pnpm prisma:migrate        # prisma migrate deploy
 SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a long password' pnpm prisma:seed
 ```
 
-To change the schema, edit `prisma/schema.prisma` and run `pnpm prisma:migrate:dev --name <change> --create-only`. Review the SQL, add any CHECKs or triggers the schema notes ask for, then run `pnpm prisma:migrate:dev` to apply it. Commit the migration folder. Never use `db push`.
+To change the schema, edit `prisma/schema.prisma` and run `pnpm prisma:migrate:dev --name <change> --create-only`. Review the SQL, add any CHECKs or triggers the schema notes ask for, then run `pnpm prisma:migrate:dev` to apply it and `pnpm prisma:generate` to update the client (Prisma 7 no longer does that on migrate). Commit the migration folder. Never use `db push`.
 
 ## 5. Run
 
@@ -77,6 +77,12 @@ pnpm dev:server            # from the repo root; tsx watch, restarts on save
 | Web / portal | ports 3000 / 3002 (Phase 2) |
 | Old Express API | `docker compose --profile old-api up -d`, port 5000 |
 
+### Signing in locally
+
+- **Admin:** the seeded `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`, through `POST /api/v1/auth/login` with `x-app-context: portal`.
+- **Phone codes:** with `SMS_PROVIDER=console` the code is printed in the server terminal as `[SMS] to ***123: Your La-Tike code is 123456`. Only the last 3 digits of the phone are shown.
+- **Every request** needs `x-app-context` (`web`, `portal`, `mobile` or `scanner`). Browser-style requests that change something also need an allowed `Origin`; with no Origin, only Bearer-token requests are accepted.
+
 ## 6. Checks (run before calling anything done)
 
 ```bash
@@ -86,7 +92,7 @@ pnpm test                                   # unit tests: vitest (packages), jes
 pnpm --filter @latike/server test:int       # real Postgres + Redis
 ```
 
-The integration tests drop and recreate the database named in `TEST_DATABASE_URL`. They refuse to run unless that name is exactly `latike_test`, so the dev database is safe.
+The integration tests drop and recreate the database named in `TEST_DATABASE_URL`. They refuse to run unless that name is exactly `latike_test`, so the dev database is safe. They use Redis database 15 and flush only that one, so your dev sessions survive a test run.
 
 ## Troubleshooting
 

@@ -3,6 +3,8 @@ export const ErrorCode = {
   BAD_REQUEST: 'BAD_REQUEST',
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
+  /** Signed in to the wrong app, e.g. an attendee-only account at the organizer portal. */
+  WRONG_APP: 'WRONG_APP',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   VALIDATION_ERROR: 'VALIDATION_ERROR',

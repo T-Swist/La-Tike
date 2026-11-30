@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../common/decorators/public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -11,7 +12,7 @@ export class HealthController {
     @Inject(RedisService) private readonly redis: RedisService,
   ) {}
 
-  // Becomes @Public() once the global auth guards arrive in Phase 2.
+  @Public()
   @Get()
   @ApiOperation({ summary: 'Database and Redis reachability, for load balancers and uptime checks' })
   async check() {
