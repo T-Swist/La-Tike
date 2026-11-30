@@ -63,8 +63,15 @@ Short decision records. Each one has a status, a decision, and the reason behind
 - **Prisma 7.10** (8.0 is still a release candidate). **Jest 29** for the server, **Vitest 4** for packages.
 - **`AuditLog.actorLabel`** replaces the brief's `userEmail`, because phone-only users have no email.
 
+## D12. Stripe in test mode, MTN MoMo prepared for launch (2026-11-30)
+**Accepted. Changes D2 and D3.**
+- **Stripe test mode** becomes a provider, `stripe_test`, so card checkout can be built, tested and demoed from start to finish. Test keys only: the server refuses a `sk_live_` key and refuses to enable Stripe when `NODE_ENV=production`. Reason: Stripe doesn't onboard Liberian merchants, so it can't take real money for La-Tike. A test account has to be opened in a country Stripe supports.
+- **MTN MoMo Liberia** (`mtn_momo_lr`) is built against the MoMo sandbox and stays switched off until the merchant credentials arrive.
+- **Build order in Phase 4:** `mock` → `manual` (cash) → `stripe_test` → `mtn_momo_lr`. Payments need orders and ticket types, so nothing in Phases 2 and 3 depends on them.
+- **Settings** (read from Phase 4): `STRIPE_TEST_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MOMO_LR_*`.
+
 ## Open
 - NestJS 10 → 12 upgrade (see D11).
 - Production SMS provider.
-- Orange Money / card gateway.
+- Orange Money / live card gateway (Stripe is test-only, D12).
 - Hosting target.

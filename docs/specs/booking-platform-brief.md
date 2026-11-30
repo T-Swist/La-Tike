@@ -8,7 +8,7 @@ This is the original build prompt, adapted for La-Tike. **The La-Tike overrides 
 2. **Market: Liberia and West Africa.**
    - Currencies are `USD` and `LRD` in integer minor units, one currency per event.
    - Phone numbers are E.164 with default region `LR`. Default time zone is `Africa/Monrovia`.
-   - Every mention of a payment provider below means the `PaymentProvider` interface, built as mock → manual (cash) → MTN MoMo Liberia → local gateway for Orange Money and cards. Do not use Stripe.
+   - Every mention of a payment provider below means the `PaymentProvider` interface, built as mock → manual (cash) → Stripe **test mode only** → MTN MoMo Liberia → local gateway for Orange Money and live cards (decision D12).
 3. **Fifth surface: mobile.** `apps/mobile` is the Expo app for attendees and organizers, and it is the scanner app.
    - It sends `x-app-context: mobile`, or `scanner` for the scanner. It receives tokens in the JSON body and authenticates with `Authorization: Bearer`.
    - It stays outside the pnpm workspace until EAS builds are verified with pnpm.

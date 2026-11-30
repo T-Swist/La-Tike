@@ -25,7 +25,7 @@ Build order: `pnpm build:packages` (types → utils → ui) before apps.
 
 - Money: integer minor units + `currency` (`USD` | `LRD`). Never use floats for money.
 - Phone numbers: E.164 with default region `LR`. Time zone: `Africa/Monrovia`.
-- Payments go through the `PaymentProvider` interface (mock, manual/cash, MTN MoMo Liberia, local gateway). **No Stripe and nothing Polish.**
+- Payments go through the `PaymentProvider` interface (mock, manual/cash, Stripe test mode, MTN MoMo Liberia, local gateway). **Stripe is test-mode only (D12). Nothing Polish.**
 - Attendees sign in with phone + OTP or email + password. Staff and admins use email + password.
 
 ## Working rules
