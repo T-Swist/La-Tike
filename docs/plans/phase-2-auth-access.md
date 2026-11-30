@@ -89,7 +89,10 @@ Plus a **coverage spec** that fails CI when a handler admitting `ORGANIZER_STAFF
   - A staff member without a module is refused with the module named; a cross-organizer owner is refused.
   - CSRF: a foreign origin is refused; cookie auth with no origin is refused; Bearer with no origin is allowed.
 
-## 2B. Web and portal (next branch)
+## 2B. Web and portal (`feat/auth-web-portal`, done)
+
+Delivered as planned; decisions in D13. Not in this branch: the notification bell and the socket proxy (with realtime, Phase 5), a dark-mode switch (the tokens support it), and organizer switching (Phase 3).
+
 - `apps/web` (3000) and `apps/portal` (3002): Next 15 App Router, Tailwind preset from `@latike/ui`, `/api` rewrite to `INTERNAL_API_URL`.
 - `@latike/utils`: `createAuthenticatedBaseQuery(context)` (one refresh, then retry), `authSlice`, `errorMessage`, `fieldErrors`, `connectionProblem`.
 - `middleware.ts` routing by role; `/api/auth/clear-session`.

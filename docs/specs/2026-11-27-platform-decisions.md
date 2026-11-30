@@ -70,7 +70,16 @@ Short decision records. Each one has a status, a decision, and the reason behind
 - **Build order in Phase 4:** `mock` → `manual` (cash) → `stripe_test` → `mtn_momo_lr`. Payments need orders and ticket types, so nothing in Phases 2 and 3 depends on them.
 - **Settings** (read from Phase 4): `STRIPE_TEST_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `MOMO_LR_*`.
 
+## D13. Web and portal apps (Phase 2B, 2026-11-30)
+**Accepted.**
+- **Next.js 15.5** with React 19, Tailwind 3, Redux Toolkit, react-hook-form with the shared zod schemas. The same versions as Nemis.
+- **Browser-only helpers** (`createAuthenticatedBaseQuery`, `authSlice`, error helpers) live in `@latike/utils/client`, and the token reader for middleware in `@latike/utils/session`. The main `@latike/utils` entry stays free of Redux, so the server never loads it.
+- **`@latike/types` and `@latike/utils` ship two builds:** CommonJS for Node and the server, ES modules for the Next bundler. With only CommonJS, the sign-in page carried all of zod including every translation (296 kB of JavaScript); with ES modules it is 196 kB.
+- **Dashboard pages that aren't built yet** are served by one `[section]` route per dashboard that shows "Coming soon" with the page's purpose. A real page replaces it in the phase that builds it.
+- **One list per dashboard** (`apps/portal/src/lib/navigation.ts`) drives both the sidebar and the page guard, using `hasOrganizerAccess` from `@latike/types`, the same helper as the server's ModulesGuard.
+
 ## Open
+- **Hosting rule for client IPs** (found in Phase 2B): the Next apps pass `X-Forwarded-For` through unchanged, and the server trusts one proxy hop. So the Next apps must always sit behind an edge proxy that appends the real client address (nginx `$proxy_add_x_forwarded_for`, or the platform's load balancer). Exposed directly, a client could fake its IP and get around the per-IP sign-in limits. Check this when the hosting target is chosen.
 - NestJS 10 → 12 upgrade (see D11).
 - Production SMS provider.
 - Orange Money / live card gateway (Stripe is test-only, D12).

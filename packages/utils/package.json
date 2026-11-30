@@ -7,11 +7,22 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "import": "./dist/esm/index.js",
       "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/esm/client/index.js",
+      "default": "./dist/client/index.js"
+    },
+    "./session": {
+      "types": "./dist/session.d.ts",
+      "import": "./dist/esm/session.js",
+      "default": "./dist/session.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.esm.json",
     "dev": "tsc -p tsconfig.json --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
@@ -21,6 +32,7 @@
   },
   "dependencies": {
     "@latike/types": "workspace:*",
+    "@reduxjs/toolkit": "^2.16.0",
     "libphonenumber-js": "^1.12.0"
   },
   "devDependencies": {

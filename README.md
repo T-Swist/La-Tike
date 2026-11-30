@@ -14,7 +14,7 @@ The platform is being rebuilt on a NestJS + Next.js monorepo, phase by phase.
 |---|---|---|
 | 0 | Gap report, decisions, brief | done |
 | 1 | Monorepo, shared packages, server foundation | done |
-| 2 | Auth (phone OTP + email), sessions, access control, web and portal shells | server done; web and portal next |
+| 2 | Auth (phone OTP + email), sessions, access control, web and portal shells | done |
 | 3 | Organizers, events, sessions, ticket types, public site | |
 | 4 | Holds, checkout, payments (cash, MTN MoMo), tickets; mobile moves to the new API | |
 | 5–8 | Check-in, refunds and payouts, dashboards, hardening | |
@@ -27,8 +27,8 @@ Plans and decisions are in [docs/specs](docs/specs) and [docs/plans](docs/plans)
 apps/
   server/    NestJS API (port 3001, /api/v1, Swagger at /api/docs)
   mobile/    Expo app for attendees and organizers (npm; outside the pnpm workspace for now)
-  web/       Next.js public site + attendee account (Phase 2)
-  portal/    Next.js organizer + admin dashboards (Phase 2)
+  web/       Next.js public site + attendee account (port 3000)
+  portal/    Next.js organizer + admin dashboards (port 3002)
 packages/
   types/     @latike/types   shared enums, response contract, schemas, permission modules
   utils/     @latike/utils   money (USD/LRD), phone numbers (+231), ticket codes

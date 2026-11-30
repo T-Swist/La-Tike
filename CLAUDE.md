@@ -11,7 +11,7 @@ The design copies **Nemis**, at `C:\Users\Zongea 27\Desktop\Nemis`. Read it to s
 | Path | What it is | Status |
 |---|---|---|
 | `apps/server` | NestJS API (port 3001, `/api/v1`) | foundation done (Phase 1) |
-| `apps/web`, `apps/portal` | Next.js 15 apps (ports 3000 / 3002) | from Phase 2 |
+| `apps/web`, `apps/portal` | Next.js 15 apps (ports 3000 / 3002) | sign-in and dashboard shells done (Phase 2) |
 | `apps/mobile` | Expo app. **Uses npm, outside the pnpm workspace** | working |
 | `packages/*` | `@latike/types`, `utils`, `ui`, `config` | new |
 | `server/`, `shared/` | Old Express API on port 5000 that mobile still uses | delete in Phase 4 |
