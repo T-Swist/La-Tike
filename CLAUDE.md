@@ -15,7 +15,7 @@ The design copies **Nemis**, at `C:\Users\Zongea 27\Desktop\Nemis`. Read it to s
 | `apps/mobile` | Expo app. **Uses npm, outside the pnpm workspace** | working |
 | `packages/*` | `@latike/types`, `utils`, `ui`, `config` | new |
 | `server/`, `shared/` | Old Express API on port 5000 that mobile still uses | delete in Phase 4 |
-| `client/` | Another brand's site (getmazza), design reference only | pending removal |
+| `client/` | Vite site whose look is being rebuilt in `apps/web` (D14). Port 3000, like web | remove after Phase 3 |
 
 Setup and checks: [DEV_SETUP.md](DEV_SETUP.md).
 
