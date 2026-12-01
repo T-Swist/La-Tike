@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, cn, EmptyState, Spinner } from '@latike/ui';
 import { Logo } from '@/components/Logo';
+import { OrganizerSwitcher } from '@/components/OrganizerSwitcher';
 import { useSignOut } from '@/hooks/useSignOut';
 import { navItemFor, type NavItem } from '@/lib/navigation';
 import { dashboardFor, type Dashboard } from '@/lib/routing';
@@ -135,6 +136,7 @@ export function DashboardLayout<T extends NavItem>({
           >
             <Menu className="h-5 w-5" />
           </button>
+          {area === '/organizer' && <OrganizerSwitcher />}
           <div className="ml-auto flex items-center gap-3">
             <div className="text-right text-sm leading-tight">
               <p className="font-semibold">

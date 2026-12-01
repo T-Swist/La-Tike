@@ -4,7 +4,7 @@ import { Prisma } from '@prisma/client';
 import {
   publicEventsQuerySchema,
   type PaginatedResponse,
-  type PublicCategory,
+  type CategoryOption,
   type PublicEventCard,
   type PublicEventDetail,
   type PublicEventsQuery,
@@ -56,8 +56,9 @@ function toCard(event: CardEvent, now: Date): PublicEventCard {
 export class PublicService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  categories(): Promise<PublicCategory[]> {
-    return this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { slug: true, name: true } });
+  /** With ids, which the organizer event form submits. */
+  categories(): Promise<CategoryOption[]> {
+    return this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, slug: true, name: true } });
   }
 
   /**

@@ -5,3 +5,6 @@ export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 export { Badge, badgeVariants, type BadgeProps } from './Badge';
 export { Spinner, type SpinnerProps } from './Spinner';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
+export { Textarea, type TextareaProps } from './Textarea';
+export { Select, type SelectProps } from './Select';
+export { Dialog, type DialogProps } from './Dialog';

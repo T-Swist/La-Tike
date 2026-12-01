@@ -6,8 +6,14 @@ import { ADMIN_NAV } from '@/lib/navigation';
 // page (a static route, which wins over this one) in the phase that builds it.
 export const dynamicParams = false;
 
+// Sections that have their own pages now (static routes win over this one).
+const BUILT = new Set(['organizers','events']);
+
 export function generateStaticParams() {
-  return ADMIN_NAV.slice(1).map((item) => ({ section: item.href.split('/').pop()! }));
+  return ADMIN_NAV.slice(1)
+    .map((item) => item.href.split('/').pop()!)
+    .filter((section) => !BUILT.has(section))
+    .map((section) => ({ section }));
 }
 
 export default async function AdminSection({ params }: { params: Promise<{ section: string }> }) {

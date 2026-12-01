@@ -104,7 +104,12 @@ Audit entries are written for organizer applied, approved, rejected, suspended a
   - Public endpoints never show drafts or hidden ticket types.
   - A team invite link activates the account; switching organizer works.
 
-## 3B. Portal and "Become an organizer"
+## 3B. Portal and "Become an organizer" (`feat/catalog-portal`, done)
+
+Delivered as planned. Notes:
+- **Venues** are added from the event form (a drawer), not from a page of their own.
+- **Times:** dates are typed as wall-clock time in the event's time zone, whatever the organizer's device zone is.
+- **Branding:** the brand icon from `apps/*/public` is the logo mark and favicon; it is served at under 1 kB.
 - **Web:** `/organizer/apply` (signed in) with application status.
 - **Portal, admin:** organizer applications queue and detail (approve shows the activation link to copy), and events review queue.
 - **Portal, organizer:**

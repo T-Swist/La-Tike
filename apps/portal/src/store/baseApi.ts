@@ -5,6 +5,6 @@ import { createAuthenticatedBaseQuery } from '@latike/utils/client';
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: createAuthenticatedBaseQuery('portal'),
-  tagTypes: ['Me'],
+  tagTypes: ['Me', 'Venues', 'Events', 'Team', 'AdminOrganizers', 'AdminEvents'],
   endpoints: () => ({}),
 });

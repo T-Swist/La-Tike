@@ -114,7 +114,7 @@ const eventFields = z.object({
     .trim()
     .max(5000, 'Keep the description to 5000 characters or fewer.')
     .default(''),
-  categoryId: id,
+  categoryId: z.string({ error: 'Choose a category.' }).trim().min(1, 'Choose a category.').max(64),
   venueId: id.nullish().transform((v) => v ?? null),
   isOnline: z.boolean().default(false),
   onlineUrl: httpsUrl('the online link'),
@@ -236,6 +236,11 @@ export type PublicEventsQuery = z.infer<typeof publicEventsQuerySchema>;
 export interface PublicCategory {
   slug: string;
   name: string;
+}
+
+/** GET /public/categories: categories with ids, for filters and the event form. */
+export interface CategoryOption extends PublicCategory {
+  id: string;
 }
 
 /** An event in a list: only public fields. */

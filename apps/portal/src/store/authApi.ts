@@ -21,6 +21,14 @@ export const authApi = baseApi.injectEndpoints({
     activate: build.mutation<void, ActivateInput>({
       query: (body) => ({ url: 'auth/activate', method: 'POST', body }),
     }),
+    switchOrganizer: build.mutation<AuthUser, string>({
+      query: (organizerId) => ({
+        url: 'auth/switch-organizer',
+        method: 'POST',
+        body: { organizerId },
+      }),
+      transformResponse: (response: ApiSuccessResponse<{ user: AuthUser }>) => response.data.user,
+    }),
     logout: build.mutation<void, void>({ query: () => ({ url: 'auth/logout', method: 'POST' }) }),
     logoutAll: build.mutation<void, void>({
       query: () => ({ url: 'auth/logout-all', method: 'POST' }),
@@ -34,4 +42,5 @@ export const {
   useActivateMutation,
   useLogoutMutation,
   useLogoutAllMutation,
+  useSwitchOrganizerMutation,
 } = authApi;

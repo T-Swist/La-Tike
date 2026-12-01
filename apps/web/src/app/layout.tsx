@@ -9,6 +9,7 @@ const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', 
 const body = Inter({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 
 export const metadata: Metadata = {
+  icons: { icon: '/favicon.png', apple: '/icon.png' },
   title: { default: 'La-Tike', template: '%s · La-Tike' },
   description: 'Tickets and bookings for concerts, conferences and workshops in Liberia.',
 };
