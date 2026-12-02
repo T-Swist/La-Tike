@@ -19,7 +19,6 @@ import {
   Textarea,
 } from '@latike/ui';
 import { errorMessage, fieldErrors } from '@latike/utils/client';
-import { SiteHeader } from '@/components/SiteHeader';
 import { showSuccess } from '@/lib/notify';
 import { useAppSelector } from '@/store/hooks';
 import { useApplyMutation, useMyApplicationsQuery, type MyApplication } from '@/store/organizerApi';
@@ -193,7 +192,6 @@ export default function OrganizePage() {
 
   return (
     <>
-      <SiteHeader />
       <main className="mx-auto grid max-w-5xl gap-10 px-4 py-10 lg:grid-cols-[1fr_28rem]">
         <section>
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">

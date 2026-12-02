@@ -49,6 +49,7 @@ function toCard(event: CardEvent, now: Date): PublicEventCard {
     nextSessionAt: (next?.startsAt ?? event.createdAt).toISOString(),
     currency: event.currency,
     minPriceMinor: prices.length > 0 ? Math.min(...prices) : null,
+    maxPriceMinor: prices.length > 0 ? Math.max(...prices) : null,
   };
 }
 

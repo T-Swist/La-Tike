@@ -15,7 +15,7 @@ The platform is being rebuilt on a NestJS + Next.js monorepo, phase by phase.
 | 0 | Gap report, decisions, brief | done |
 | 1 | Monorepo, shared packages, server foundation | done |
 | 2 | Auth (phone OTP + email), sessions, access control, web and portal shells | done |
-| 3 | Organizers, events, sessions, ticket types, public site | server and portal done; public site next |
+| 3 | Organizers, events, sessions, ticket types, public site | done |
 | 4 | Holds, checkout, payments (cash, MTN MoMo), tickets; mobile moves to the new API | |
 | 5–8 | Check-in, refunds and payouts, dashboards, hardening | |
 

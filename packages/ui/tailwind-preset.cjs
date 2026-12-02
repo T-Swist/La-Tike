@@ -18,6 +18,10 @@ module.exports = {
           foreground: token('primary-foreground'),
           text: token('primary-text'),
         },
+        navy: {
+          DEFAULT: token('navy'),
+          foreground: token('navy-foreground'),
+        },
         background: token('background'),
         surface: token('surface'),
         card: token('card'),

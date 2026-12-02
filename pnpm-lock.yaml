@@ -86,7 +86,7 @@ importers:
         version: 10.7.1(postcss@8.5.34)
       eslint:
         specifier: ^9.39.5
-        version: 9.39.5(jiti@1.21.7)
+        version: 9.39.5(jiti@2.7.0)
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
@@ -101,7 +101,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@24.19.4)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@24.19.4)(jiti@1.21.7)(tsx@4.23.15))
+        version: 4.1.12(@types/node@24.19.4)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@24.19.4)(jiti@2.7.0)(tsx@4.23.15))
 
   apps/server:
     dependencies:
@@ -250,6 +250,9 @@ importers:
       react-redux:
         specifier: ^9.3.1
         version: 9.3.1(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
       sonner:
         specifier: ^2.0.8
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -277,7 +280,7 @@ importers:
         version: 10.7.1(postcss@8.5.34)
       eslint:
         specifier: ^9.39.5
-        version: 9.39.5(jiti@2.7.0)
+        version: 9.39.5(jiti@1.21.7)
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@1.8.0)
@@ -292,7 +295,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@types/node@24.19.4)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@24.19.4)(jiti@2.7.0)(tsx@4.23.15))
+        version: 4.1.12(@types/node@24.19.4)(jsdom@29.1.1(@noble/hashes@1.8.0))(vite@7.3.8(@types/node@24.19.4)(jiti@1.21.7)(tsx@4.23.15))
 
   packages/config:
     dependencies:
@@ -3905,6 +3908,9 @@ packages:
   serve-static@1.16.3:
     resolution: {integrity: sha512-x0RTqQel6g5SY7Lg6ZreMmsOzncHFU7nhnRWkKgWuMTu5NN0DR5oruckMqRvacAN9d5w6ARnRBXl9xhDCgfMeA==}
     engines: {node: '>= 0.8.0'}
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
@@ -8149,6 +8155,8 @@ snapshots:
       send: 0.19.2
     transitivePeerDependencies:
       - supports-color
+
+  server-only@0.0.1: {}
 
   setprototypeof@1.2.0: {}
 

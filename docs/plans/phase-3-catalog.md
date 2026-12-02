@@ -119,7 +119,14 @@ Delivered as planned. Notes:
   - Organizer switcher in the header.
 - **Checks:** wizard step schemas tested; component tests for the queue actions and the invite link.
 
-## 3C. Public web
+## 3C. Public web (`feat/catalog-web`, done)
+
+Delivered as planned. Notes:
+- **Navy:** the logo's navy (`#011534`) is a brand token, used for the header, hero, footer and organizer pages.
+- **Cards:** they show the price range honestly ("Free – US$10.00"), using `maxPriceMinor`.
+- **Free filter:** "Free" lists events that have at least one free ticket.
+- **Demo data:** `SEED_DEMO=1 pnpm prisma:seed` adds a demo organizer with five events.
+- **WhatsApp:** the support number is `NEXT_PUBLIC_WHATSAPP_NUMBER`; the button is hidden without it.
 - **Home** in the client's look: hero slider of featured events, Today / This weekend / Free tabs, category tiles, WhatsApp support button.
 - **Browse/search** with filters and pagination, server-rendered.
 - **Event page:** server-rendered, with Open Graph and JSON-LD `Event`, sessions and ticket prices. Booking buttons say "Booking opens soon" until Phase 4.

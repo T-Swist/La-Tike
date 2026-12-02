@@ -13,6 +13,11 @@
   --lt-primary-foreground: 10 10 10;
   --lt-primary-text: 194 65 12; /* #c2410c */
 
+  /* Navy from the logo mark (#011534): headers, hero and footer. White on it is
+     17:1 and brand orange on it is 6:1, both above WCAG AA. Same in dark mode. */
+  --lt-navy: 1 21 52;
+  --lt-navy-foreground: 255 255 255;
+
   --lt-background: 255 255 255;
   --lt-surface: 249 250 251; /* gray-50 */
   --lt-card: 255 255 255;

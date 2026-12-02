@@ -258,6 +258,8 @@ export interface PublicEventCard {
   currency: Currency;
   /** Lowest listed price, or null when no ticket type is on sale publicly. */
   minPriceMinor: number | null;
+  /** Highest listed price, so a card can say "Free – US$10.00" rather than just "Free". */
+  maxPriceMinor: number | null;
 }
 
 export interface PublicEventDetail extends PublicEventCard {

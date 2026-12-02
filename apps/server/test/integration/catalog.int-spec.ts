@@ -145,7 +145,7 @@ describe('Phase 3A catalog (real Postgres + Redis)', () => {
 
       const list = await http().get('/api/v1/public/events').expect(200);
       expect(list.body.data.items).toEqual([
-        expect.objectContaining({ slug: event.slug, minPriceMinor: 1500, city: 'Monrovia', currency: 'USD' }),
+        expect.objectContaining({ slug: event.slug, minPriceMinor: 1500, maxPriceMinor: 1500, city: 'Monrovia', currency: 'USD' }),
       ]);
       const detail = await http().get(`/api/v1/public/events/${event.slug}`).expect(200);
       expect(detail.body.data.ticketTypes.map((t: { name: string }) => t.name)).toEqual(['Regular']);

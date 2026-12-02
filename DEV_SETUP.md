@@ -56,6 +56,7 @@ cd apps/server
 pnpm prisma:generate
 pnpm prisma:migrate        # prisma migrate deploy
 SEED_ADMIN_EMAIL=you@example.com SEED_ADMIN_PASSWORD='a long password' pnpm prisma:seed
+SEED_DEMO=1 pnpm prisma:seed   # optional: a demo organizer with five published events
 ```
 
 To change the schema, edit `prisma/schema.prisma` and run `pnpm prisma:migrate:dev --name <change> --create-only`. Review the SQL, add any CHECKs or triggers the schema notes ask for, then run `pnpm prisma:migrate:dev` to apply it and `pnpm prisma:generate` to update the client (Prisma 7 no longer does that on migrate). Commit the migration folder. Never use `db push`.
