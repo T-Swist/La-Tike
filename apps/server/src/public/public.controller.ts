@@ -8,10 +8,12 @@ import {
   type PublicEventCard,
   type PublicEventDetail,
   type PublicEventsQuery,
+  type AvailabilityRow,
   type PublicOrganizer,
 } from '@latike/types';
 import { Public } from '../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
+import { remainingOnDate } from '../orders/availability';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** What the public may see: published (or sales-closed) events of approved organizers. */
@@ -133,6 +135,25 @@ export class PublicService {
     };
   }
 
+  /** Tickets left per listed ticket type and upcoming date: fetched live by the event page. */
+  async availability(slug: string): Promise<AvailabilityRow[]> {
+    const event = await this.prisma.event.findFirst({
+      where: { slug, ...VISIBLE },
+      include: {
+        sessions: { where: { endsAt: { gt: new Date() } }, select: { id: true } },
+        ticketTypes: { where: { isHidden: false }, select: { id: true, sessionId: true } },
+      },
+    });
+    if (!event) throw new NotFoundException('We couldn’t find that event.');
+    const rows: AvailabilityRow[] = [];
+    for (const session of event.sessions) {
+      const types = event.ticketTypes.filter((t) => !t.sessionId || t.sessionId === session.id);
+      const remaining = await remainingOnDate(this.prisma, session.id, types.map((t) => t.id));
+      for (const t of types) rows.push({ ticketTypeId: t.id, sessionId: session.id, remaining: remaining.get(t.id) ?? 0 });
+    }
+    return rows;
+  }
+
   async organizer(slug: string): Promise<PublicOrganizer> {
     const organizer = await this.prisma.organizer.findFirst({
       where: { slug, status: 'APPROVED' },
@@ -167,6 +188,11 @@ export class PublicController {
   @ApiOperation({ summary: 'Upcoming events, soonest first, with filters' })
   events(@Query(new ZodValidationPipe(publicEventsQuerySchema)) query: PublicEventsQuery) {
     return this.publicService.events(query);
+  }
+
+  @Get('events/:slug/availability')
+  availability(@Param('slug') slug: string) {
+    return this.publicService.availability(slug);
   }
 
   @Get('events/:slug')

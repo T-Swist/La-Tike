@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { loginSchema, otpVerifySchema, registerSchema } from './auth';
+import {
+  eventCreateSchema,
+  eventUpdateSchema,
+  ticketTypeSchema,
+  ticketTypeUpdateSchema,
+} from './catalog';
+
+describe('update schemas', () => {
+  it('leave out what was not sent, so an update never resets other fields', () => {
+    expect(eventUpdateSchema.parse({ title: 'New title' })).toEqual({ title: 'New title' });
+    expect(ticketTypeUpdateSchema.parse({ name: 'VIP' })).toEqual({ name: 'VIP' });
+  });
+
+  it('while create schemas still fill in defaults', () => {
+    expect(
+      eventCreateSchema.parse({ title: 'Gig', categoryId: 'c', currency: 'USD' }),
+    ).toMatchObject({
+      description: '',
+      isOnline: false,
+      allowPayAtDoor: false,
+    });
+    expect(ticketTypeSchema.parse({ name: 'GA', priceMinor: 0, capacity: 5 })).toMatchObject({
+      minPerOrder: 1,
+      maxPerOrder: 10,
+      isHidden: false,
+    });
+  });
+});
 
 describe('auth schemas', () => {
   it('trims and lower-cases emails so sign-in matches how they are stored', () => {

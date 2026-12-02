@@ -45,7 +45,7 @@ describe('HttpExceptionFilter', () => {
     const { status, body } = run(fromTrigger);
     expect(status).toBe(409);
     expect(body.errorCode).toBe('EVENT_CANCELLED');
-    expect(body.message).toBe('This event was cancelled, so its dates and tickets can no longer be changed.');
+    expect(body.message).toBe('This event was cancelled, so it can no longer be booked or changed.');
     expect(JSON.stringify(body)).not.toContain('3f2a');
 
     const incomplete = run(new Error('EVENT_INCOMPLETE: event x needs a session'));

@@ -41,7 +41,13 @@ describe('validateEnv', () => {
 
   it('refuses the console SMS provider in production', () => {
     expect(() =>
-      validateEnv({ ...valid, NODE_ENV: 'production', PORTAL_URL: 'https://portal.latike.com' }),
+      validateEnv({
+        ...valid,
+        NODE_ENV: 'production',
+        PORTAL_URL: 'https://portal.latike.com',
+        WEB_URL: 'https://latike.com',
+        PAYMENT_PROVIDERS: '',
+      }),
     ).toThrow('SMS_PROVIDER');
   });
 
@@ -52,5 +58,12 @@ describe('validateEnv', () => {
 
   it('refuses the same secret for access and refresh tokens', () => {
     expect(() => validateEnv({ ...valid, JWT_REFRESH_SECRET: valid.JWT_SECRET })).toThrow('differ');
+  });
+
+  it('defaults payments to the mock provider, refuses unknown ones, and refuses mock in production', () => {
+    expect(validateEnv(valid).PAYMENT_PROVIDERS).toEqual(['mock']);
+    expect(() => validateEnv({ ...valid, PAYMENT_PROVIDERS: 'mock,paypal' })).toThrow('PAYMENT_PROVIDERS');
+    const prod = { ...valid, NODE_ENV: 'production', PORTAL_URL: 'https://p.lr', WEB_URL: 'https://w.lr' };
+    expect(() => validateEnv(prod)).toThrow('PAYMENT_PROVIDERS=mock');
   });
 });

@@ -7,18 +7,27 @@ export type EventViolationCode =
   | 'EVENT_CANCELLED'
   | 'EVENT_ARCHIVED'
   | 'EVENT_CURRENCY_LOCKED'
-  | 'TICKET_TYPE_SESSION_MISMATCH';
+  | 'TICKET_TYPE_SESSION_MISMATCH'
+  | 'PRICE_LOCKED'
+  | 'TICKET_TYPE_SOLD'
+  | 'SESSION_HAS_TICKETS'
+  | 'ORDER_SESSION_MISMATCH';
 
 /** What a person reads when a lifecycle trigger refuses a write (migration "catalog"). */
 export const EVENT_MESSAGES: Record<EventViolationCode, string> = {
   EVENT_TRANSITION_INVALID: "This event can't be moved to that stage from where it is now.",
   EVENT_INCOMPLETE:
     'This event isn’t ready yet. It needs a venue (or to be marked online), at least one date and at least one ticket type.',
-  EVENT_ENDED: 'This event has ended, so its dates and tickets can no longer be changed.',
-  EVENT_CANCELLED: 'This event was cancelled, so its dates and tickets can no longer be changed.',
-  EVENT_ARCHIVED: 'This event is archived, so its dates and tickets can no longer be changed.',
+  EVENT_ENDED: 'This event has ended, so it can no longer be booked or changed.',
+  EVENT_CANCELLED: 'This event was cancelled, so it can no longer be booked or changed.',
+  EVENT_ARCHIVED: 'This event is archived, so it can no longer be booked or changed.',
   EVENT_CURRENCY_LOCKED: 'The currency can only be changed while the event is a draft.',
   TICKET_TYPE_SESSION_MISMATCH: 'That date belongs to a different event. Refresh the page and try again.',
+  PRICE_LOCKED:
+    'This ticket type has already sold, so its price can’t change. Add a new ticket type with the new price instead.',
+  TICKET_TYPE_SOLD: 'This ticket type has orders, so it can’t be removed.',
+  SESSION_HAS_TICKETS: 'People have booked this date, so it can’t be removed.',
+  ORDER_SESSION_MISMATCH: 'That date belongs to a different event. Refresh the page and try again.',
 };
 
 /** The response contract's code for each violation; most are a plain conflict. */

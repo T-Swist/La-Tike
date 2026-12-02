@@ -3,9 +3,21 @@ import {
   EventStatus as DbEventStatus,
   OrganizerModule as DbOrganizerModule,
   OrganizerStatus as DbOrganizerStatus,
+  OrderStatus as DbOrderStatus,
+  PaymentState as DbPaymentState,
+  TicketStatus as DbTicketStatus,
   PlatformRole as DbPlatformRole,
 } from '@prisma/client';
-import { Currency, EventStatus, OrganizerModule, OrganizerStatus, PlatformRole } from '@latike/types';
+import {
+  Currency,
+  EventStatus,
+  OrderStatus,
+  OrganizerModule,
+  OrganizerStatus,
+  PaymentState,
+  PlatformRole,
+  TicketStatus,
+} from '@latike/types';
 
 // The database enums and the shared enums the frontends use must list the
 // same values, or the sidebar and the guards would disagree with the data.
@@ -22,6 +34,9 @@ describe('Prisma enums match @latike/types', () => {
     ['Currency', DbCurrency, Currency],
     ['OrganizerStatus', DbOrganizerStatus, OrganizerStatus],
     ['EventStatus', DbEventStatus, EventStatus],
+    ['OrderStatus', DbOrderStatus, OrderStatus],
+    ['PaymentState', DbPaymentState, PaymentState],
+    ['TicketStatus', DbTicketStatus, TicketStatus],
   ])('%s', (_name, db, shared) => {
     expect(Object.values(db).sort()).toEqual(Object.values(shared).sort());
   });

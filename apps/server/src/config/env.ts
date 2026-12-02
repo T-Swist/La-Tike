@@ -39,6 +39,23 @@ export const envSchema = z.object({
   SMS_PROVIDER: z.enum(['console']).default('console'),
   /** Where the organizer portal runs; activation links point here. Required in production. */
   PORTAL_URL: z.url({ error: 'PORTAL_URL must be a full URL' }).default('http://localhost:3002'),
+  /** Where the attendee website runs; ticket links in SMS point here. Required in production. */
+  WEB_URL: z.url({ error: 'WEB_URL must be a full URL' }).default('http://localhost:3000'),
+  /**
+   * Payment providers attendees can pay with (D3, D12). "mock" pays instantly
+   * and is refused in production. Cash ("manual") is always available to
+   * organizers and isn't listed here.
+   */
+  PAYMENT_PROVIDERS: z
+    .string()
+    .default('mock')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.enum(['mock'], { error: 'PAYMENT_PROVIDERS can only list: mock' }))),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -53,9 +70,14 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   if (parsed.data.JWT_SECRET === parsed.data.JWT_REFRESH_SECRET) {
     throw new Error('Invalid server configuration:\n  - JWT_REFRESH_SECRET must differ from JWT_SECRET');
   }
-  if (parsed.data.NODE_ENV === 'production' && !raw.PORTAL_URL) {
+  if (parsed.data.NODE_ENV === 'production' && (!raw.PORTAL_URL || !raw.WEB_URL)) {
     throw new Error(
-      'Invalid server configuration:\n  - PORTAL_URL is required in production (activation links point to it)',
+      'Invalid server configuration:\n  - PORTAL_URL and WEB_URL are required in production (links in messages point to them)',
+    );
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.PAYMENT_PROVIDERS.includes('mock')) {
+    throw new Error(
+      'Invalid server configuration:\n  - PAYMENT_PROVIDERS=mock confirms orders without taking money; remove it in production',
     );
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.SMS_PROVIDER === 'console') {

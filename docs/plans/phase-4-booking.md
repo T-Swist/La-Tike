@@ -16,7 +16,11 @@ Branches:
   - **Portal:** orders page (approve, reject, record cash).
 - **4C, mobile on the new API (D7):** planned with the user separately. It touches the Expo app and its release.
 
-## 4A. Server
+## 4A. Server (`feat/booking-server`, done)
+
+Delivered as planned. Found along the way:
+- **Update bug from Phase 3:** the event and ticket-type update schemas reset fields that weren't sent, because zod applies defaults inside `.partial()`. For example, a renamed online event would become in-person. Defaults now live on the create schemas only, with a test.
+- **Audit:** it hadn't been run since the Next apps arrived (Phase 2B). It found postcss (via next), cross-spawn (via eslint) and uuid (via @nestjs/schedule), now overridden in `pnpm-workspace.yaml`.
 
 ### Data
 - **`Order`:**

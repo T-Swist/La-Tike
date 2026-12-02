@@ -53,6 +53,10 @@ enum AuditAction {
   EVENT_REJECTED
   EVENT_CANCELLED
   EVENT_ARCHIVED
+  ORDER_APPROVED
+  ORDER_REJECTED
+  PAYMENT_RECORDED
+  PAYMENT_MISMATCH
 }
 
 /// Keep in sync with Currency in @latike/types (enum-sync.spec.ts checks).
@@ -109,6 +113,8 @@ model User {
   organizersReviewed Organizer[]       @relation("OrganizerReviewer")
   eventsCreated      Event[]           @relation("EventCreator")
   eventsReviewed     Event[]           @relation("EventReviewer")
+  orders             Order[]
+  paymentsRecorded   Payment[]
 
   @@map("users")
 }
@@ -244,31 +250,33 @@ model Category {
 /// Migration SQL (catalog): status changes, completeness on submit/publish and
 /// the currency lock are enforced by the latike_event_guard trigger.
 model Event {
-  id           String      @id @default(uuid())
-  organizerId  String
+  id             String      @id @default(uuid())
+  organizerId    String
   /// Fixed at creation so shared links keep working.
-  slug         String      @unique
-  title        String
-  summary      String?
-  description  String      @default("")
-  categoryId   String
-  venueId      String?
-  isOnline     Boolean     @default(false)
-  onlineUrl    String?
+  slug           String      @unique
+  title          String
+  summary        String?
+  description    String      @default("")
+  categoryId     String
+  venueId        String?
+  isOnline       Boolean     @default(false)
+  /// Paid tickets may be reserved now and paid in cash at the door.
+  allowPayAtDoor Boolean     @default(false)
+  onlineUrl      String?
   /// One currency per event (D2); its ticket types are priced in it.
-  currency     Currency
-  timeZone     String      @default("Africa/Monrovia")
-  status       EventStatus @default(DRAFT)
-  submittedAt  DateTime?
-  publishedAt  DateTime?
-  reviewedById String?
-  reviewedAt   DateTime?
-  reviewNote   String?
-  cancelledAt  DateTime?
-  cancelReason String?
-  createdById  String
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  currency       Currency
+  timeZone       String      @default("Africa/Monrovia")
+  status         EventStatus @default(DRAFT)
+  submittedAt    DateTime?
+  publishedAt    DateTime?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  createdById    String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   organizer   Organizer      @relation(fields: [organizerId], references: [id], onDelete: Restrict)
   category    Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -277,6 +285,7 @@ model Event {
   reviewedBy  User?          @relation("EventReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
   sessions    EventSession[]
   ticketTypes TicketType[]
+  orders      Order[]
 
   @@index([organizerId])
   @@index([status])
@@ -299,6 +308,8 @@ model EventSession {
 
   event       Event        @relation(fields: [eventId], references: [id], onDelete: Restrict)
   ticketTypes TicketType[]
+  orders      Order[]
+  tickets     Ticket[]
 
   @@index([eventId])
   @@index([startsAt])
@@ -328,10 +339,144 @@ model TicketType {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  event   Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  session EventSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  event      Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  session    EventSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+  tickets    Ticket[]
 
   @@index([eventId])
   @@index([sessionId])
   @@map("ticket_types")
+}
+
+/// Keep in sync with OrderStatus in @latike/types (enum-sync.spec.ts checks).
+/// PENDING_PAYMENT -> CONFIRMED | EXPIRED | CANCELLED;
+/// PENDING_APPROVAL -> PENDING_PAYMENT | CONFIRMED | CANCELLED. Refunds: Phase 6.
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_APPROVAL
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+/// Keep in sync with PaymentState in @latike/types.
+enum PaymentState {
+  FREE
+  UNPAID
+  PAID
+  PAY_AT_DOOR
+}
+
+/// Keep in sync with TicketStatus in @latike/types.
+enum TicketStatus {
+  VALID
+  CHECKED_IN
+  VOID
+}
+
+/// A booking. A pending order is also the hold on its tickets: its items count
+/// against capacity while PENDING_APPROVAL, or PENDING_PAYMENT before holdExpiresAt.
+/// Migration SQL: new orders are refused for ended/cancelled/archived events.
+model Order {
+  id              String       @id @default(uuid())
+  /// Short reference people read out, e.g. LT-7KQ4M2XP.
+  code            String       @unique
+  userId          String
+  eventId         String
+  sessionId       String
+  status          OrderStatus
+  paymentState    PaymentState
+  /// Integer minor units in the event's currency, frozen at checkout.
+  totalMinor      Int
+  currency        Currency
+  holdExpiresAt   DateTime?
+  /// A client-chosen key: retrying checkout with it returns this order.
+  idempotencyKey  String?
+  /// Paid amount didn't match the total; held for an admin, no tickets issued.
+  paymentMismatch Boolean      @default(false)
+  /// Paid after the hold expired and the stock was gone: refund it (Phase 6).
+  needsRefund     Boolean      @default(false)
+  confirmedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  user     User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event    Event        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  session  EventSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  items    OrderItem[]
+  tickets  Ticket[]
+  payments Payment[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([eventId, status])
+  @@index([sessionId])
+  @@index([status, holdExpiresAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String @id @default(uuid())
+  orderId        String
+  ticketTypeId   String
+  quantity       Int
+  /// Price at purchase time, so later price changes never alter an order.
+  unitPriceMinor Int
+
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  tickets    Ticket[]
+
+  @@index([orderId])
+  @@index([ticketTypeId])
+  @@map("order_items")
+}
+
+/// One per admitted person, issued when the order is confirmed. The QR token is
+/// computed from the id (HMAC with TICKET_QR_SECRET), not stored.
+model Ticket {
+  id           String       @id @default(uuid())
+  /// Typed at the door when a QR code won't scan: 9 symbols with a check symbol.
+  code         String       @unique
+  orderId      String
+  orderItemId  String
+  ticketTypeId String
+  sessionId    String
+  holderName   String
+  status       TicketStatus @default(VALID)
+  issuedAt     DateTime     @default(now())
+
+  order      Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderItem  OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  ticketType TicketType   @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  session    EventSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([sessionId, status])
+  @@map("tickets")
+}
+
+/// One row per charge from a provider. Never edited or deleted; refunds are
+/// new rows (Phase 6). The unique (provider, providerReference) makes webhooks
+/// idempotent: a duplicate insert is acknowledged as already processed.
+model Payment {
+  id                String   @id @default(uuid())
+  orderId           String
+  /// mock | manual | stripe_test | mtn_momo_lr
+  provider          String
+  providerReference String
+  amountMinor       Int
+  currency          Currency
+  /// Cash receipts: the number written on the paper receipt.
+  receiptNumber     String?
+  recordedById      String?
+  paidAt            DateTime @default(now())
+
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  recordedBy User? @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerReference])
+  @@index([orderId])
+  @@map("payments")
 }

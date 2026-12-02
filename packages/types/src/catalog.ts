@@ -106,22 +106,27 @@ export const venueUpdateSchema = venueSchema.partial();
 
 // -------------------------------------------------------------------- events
 
+// Field schemas carry no defaults: zod still applies a default inside
+// .partial(), so an update that left a field out would reset it (e.g. a
+// renamed online event would become in-person). Defaults go on create only.
 const eventFields = z.object({
   title: text('the event title', 120, 3),
   summary: optionalText('the summary', 200),
-  description: z
-    .string()
-    .trim()
-    .max(5000, 'Keep the description to 5000 characters or fewer.')
-    .default(''),
+  description: z.string().trim().max(5000, 'Keep the description to 5000 characters or fewer.'),
   categoryId: z.string({ error: 'Choose a category.' }).trim().min(1, 'Choose a category.').max(64),
   venueId: id.nullish().transform((v) => v ?? null),
-  isOnline: z.boolean().default(false),
+  isOnline: z.boolean(),
   onlineUrl: httpsUrl('the online link'),
   currency: z.enum(['USD', 'LRD'], { error: 'Choose US dollars or Liberian dollars.' }),
+  /** Paid tickets may be reserved now and paid in cash at the door. */
+  allowPayAtDoor: z.boolean(),
 });
 
-export const eventCreateSchema = eventFields;
+export const eventCreateSchema = eventFields.extend({
+  description: eventFields.shape.description.default(''),
+  isOnline: z.boolean().default(false),
+  allowPayAtDoor: z.boolean().default(false),
+});
 export type EventCreateInput = z.infer<typeof eventCreateSchema>;
 export const eventUpdateSchema = eventFields.partial();
 export type EventUpdateInput = z.infer<typeof eventUpdateSchema>;
@@ -167,13 +172,19 @@ const ticketTypeFields = z.object({
   salesEndAt: isoDate('the sales end')
     .nullish()
     .transform((v) => v ?? null),
-  minPerOrder: z.number().int().min(1).max(100).default(1),
-  maxPerOrder: z.number().int().min(1).max(100).default(10),
-  requiresApproval: z.boolean().default(false),
-  isHidden: z.boolean().default(false),
+  minPerOrder: z.number().int().min(1).max(100),
+  maxPerOrder: z.number().int().min(1).max(100),
+  requiresApproval: z.boolean(),
+  isHidden: z.boolean(),
 });
 
 export const ticketTypeSchema = ticketTypeFields
+  .extend({
+    minPerOrder: ticketTypeFields.shape.minPerOrder.default(1),
+    maxPerOrder: ticketTypeFields.shape.maxPerOrder.default(10),
+    requiresApproval: z.boolean().default(false),
+    isHidden: z.boolean().default(false),
+  })
   .refine((t) => t.maxPerOrder >= t.minPerOrder, {
     path: ['maxPerOrder'],
     message: 'The most per order must be at least the fewest per order.',

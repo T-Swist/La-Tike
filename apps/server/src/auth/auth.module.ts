@@ -30,6 +30,6 @@ import { ConsoleSmsService, SMS_SERVICE } from './sms/sms.service';
     { provide: APP_GUARD, useClass: ModulesGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
   ],
-  exports: [RateLimitService, ActivationService],
+  exports: [RateLimitService, ActivationService, SMS_SERVICE],
 })
 export class AuthModule {}
