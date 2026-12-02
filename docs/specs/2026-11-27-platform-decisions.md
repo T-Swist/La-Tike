@@ -79,7 +79,7 @@ Short decision records. Each one has a status, a decision, and the reason behind
 - **One list per dashboard** (`apps/portal/src/lib/navigation.ts`) drives both the sidebar and the page guard, using `hasOrganizerAccess` from `@latike/types`, the same helper as the server's ModulesGuard.
 
 ## D14. The client/ site is merged into apps/web (2026-11-30)
-**Accepted. Refines D9.** `client/` (Vite, now branded La-Tike) is rebuilt inside `apps/web` during Phase 3: hero slider, Today/Weekend/Free tabs, category tiles and WhatsApp support button, server-rendered for slow connections. `client/` is removed once `apps/web` matches it. Until then both use port 3000, so run one at a time.
+**Accepted. Refines D9.** `client/` (Vite, now branded La-Tike) is rebuilt inside `apps/web` during Phase 3: hero slider, Today/Weekend/Free tabs, category tiles and WhatsApp support button, server-rendered for slow connections. `client/` was removed at the end of Phase 3 (2026-12-02); it is in git history before that commit.
 
 ## Open
 - **Hosting rule for client IPs** (found in Phase 2B): the Next apps pass `X-Forwarded-For` through unchanged, and the server trusts one proxy hop. So the Next apps must always sit behind an edge proxy that appends the real client address (nginx `$proxy_add_x_forwarded_for`, or the platform's load balancer). Exposed directly, a client could fake its IP and get around the per-IP sign-in limits. Check this when the hosting target is chosen.

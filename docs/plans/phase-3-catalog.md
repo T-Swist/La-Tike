@@ -131,5 +131,5 @@ Delivered as planned. Notes:
 - **Browse/search** with filters and pagination, server-rendered.
 - **Event page:** server-rendered, with Open Graph and JSON-LD `Event`, sessions and ticket prices. Booking buttons say "Booking opens soon" until Phase 4.
 - **Organizer public page.**
-- **Clean-up:** remove `client/` and record it in D14.
+- **Clean-up:** remove `client/` and record it in D14 (done).
 - **Checks:** page tests for filters and empty states; the build stays within the bundle budget; a run against the dev server.

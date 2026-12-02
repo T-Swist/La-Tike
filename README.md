@@ -36,7 +36,6 @@ packages/
   config/    @latike/config  ESLint, Prettier, tsconfig presets
 server/      old Express API, still used by mobile; removed in Phase 4
 shared/      old shared types; removed in Phase 4
-client/      separate brand's marketing site (getmazza), pending removal
 ```
 
 ## Getting started
