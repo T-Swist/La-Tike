@@ -48,13 +48,20 @@ describe('createAuthenticatedBaseQuery', () => {
   it('renews the session once on a 401 and retries', async () => {
     let meCalls = 0;
     const calls = serve((path) => {
-      if (path.endsWith('/auth/refresh')) return json(200, { success: true, data: { renewed: true } });
+      if (path.endsWith('/auth/refresh'))
+        return json(200, { success: true, data: { renewed: true } });
       meCalls += 1;
-      return meCalls === 1 ? json(401, { success: false, message: 'expired' }) : json(200, { success: true });
+      return meCalls === 1
+        ? json(401, { success: false, message: 'expired' })
+        : json(200, { success: true });
     });
     const result = await baseQuery()('auth/me', fakeApi(), {});
     expect(result.error).toBeUndefined();
-    expect(calls.map((c) => c.path)).toEqual(['/api/v1/auth/me', '/api/v1/auth/refresh', '/api/v1/auth/me']);
+    expect(calls.map((c) => c.path)).toEqual([
+      '/api/v1/auth/me',
+      '/api/v1/auth/refresh',
+      '/api/v1/auth/me',
+    ]);
   });
 
   it('shares one renewal between parallel requests', async () => {
@@ -79,7 +86,9 @@ describe('createAuthenticatedBaseQuery', () => {
   });
 
   it('does not renew after a wrong password or code', async () => {
-    const calls = serve(() => json(401, { success: false, message: 'Email or password is incorrect.' }));
+    const calls = serve(() =>
+      json(401, { success: false, message: 'Email or password is incorrect.' }),
+    );
     await baseQuery()({ url: 'auth/login', method: 'POST', body: {} }, fakeApi(), {});
     expect(calls).toHaveLength(1);
   });
@@ -89,20 +98,35 @@ describe('error helpers', () => {
   const server = (status: number, body: object) => ({ status, data: { success: false, ...body } });
 
   it('prefers the server message, then a connection problem, then the fallback', () => {
-    expect(errorMessage(server(409, { message: 'Already exists.' }), 'fallback')).toBe('Already exists.');
-    expect(errorMessage({ status: 'FETCH_ERROR', error: 'x' }, 'fallback')).toMatch(/can't reach La-Tike/);
-    expect(errorMessage({ status: 418, data: 'teapot' }, 'We couldn’t save.')).toBe('We couldn’t save.');
+    expect(errorMessage(server(409, { message: 'Already exists.' }), 'fallback')).toBe(
+      'Already exists.',
+    );
+    expect(errorMessage({ status: 'FETCH_ERROR', error: 'x' }, 'fallback')).toMatch(
+      /can't reach La-Tike/,
+    );
+    expect(errorMessage({ status: 418, data: 'teapot' }, 'We couldn’t save.')).toBe(
+      'We couldn’t save.',
+    );
     expect(errorMessage(undefined, 'fallback')).toBe('fallback');
   });
 
   it('treats proxy pages and gateway errors as connection problems, but keeps a 503 server message', () => {
-    expect(connectionProblem({ status: 'PARSING_ERROR', originalStatus: 502, data: '<html>', error: '' })).not.toBeNull();
+    expect(
+      connectionProblem({
+        status: 'PARSING_ERROR',
+        originalStatus: 502,
+        data: '<html>',
+        error: '',
+      }),
+    ).not.toBeNull();
     expect(connectionProblem({ status: 504, data: undefined })).not.toBeNull();
     expect(connectionProblem(server(503, { message: 'The cache is not reachable.' }))).toBeNull();
   });
 
   it('maps field errors for forms and spots 404s', () => {
-    expect(fieldErrors(server(400, { message: 'm', errors: [{ field: 'email', message: 'Taken.' }] }))).toEqual({
+    expect(
+      fieldErrors(server(400, { message: 'm', errors: [{ field: 'email', message: 'Taken.' }] })),
+    ).toEqual({
       email: 'Taken.',
     });
     expect(fieldErrors(server(400, { message: 'm' }))).toEqual({});

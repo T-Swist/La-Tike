@@ -5,12 +5,15 @@ import type { ApiErrorResponse, ErrorCode } from '@latike/types';
  * `unknown` so they work with any query's error type.
  */
 
-const CONNECTION_PROBLEM = "We can't reach La-Tike right now. Check your internet connection and try again.";
+const CONNECTION_PROBLEM =
+  "We can't reach La-Tike right now. Check your internet connection and try again.";
 
 /** The server's error body, when there is one. */
 export function apiError(error: unknown): ApiErrorResponse | null {
   const data = (error as { data?: unknown } | null)?.data as Partial<ApiErrorResponse> | undefined;
-  return data && data.success === false && typeof data.message === 'string' ? (data as ApiErrorResponse) : null;
+  return data && data.success === false && typeof data.message === 'string'
+    ? (data as ApiErrorResponse)
+    : null;
 }
 
 export function errorCode(error: unknown): ErrorCode | null {
@@ -25,7 +28,8 @@ export function errorCode(error: unknown): ErrorCode | null {
 export function connectionProblem(error: unknown): string | null {
   if (!error || typeof error !== 'object' || apiError(error)) return null;
   const status = (error as { status?: unknown }).status;
-  if (status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR' || status === 'PARSING_ERROR') return CONNECTION_PROBLEM;
+  if (status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR' || status === 'PARSING_ERROR')
+    return CONNECTION_PROBLEM;
   if (status === 502 || status === 503 || status === 504) return CONNECTION_PROBLEM;
   return null;
 }
