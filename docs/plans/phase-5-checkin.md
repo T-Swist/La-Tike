@@ -63,3 +63,16 @@ Delivered as planned, with 11 integration tests. Notes:
 - **Devices:** a revoked device is refused; roster hashes match tokens.
 - **Undo:** audited, and the ticket scans again afterwards.
 - **Isolation:** another organizer's tickets are `NOT_FOUND`, never revealed.
+
+## 5B. Portal door screen (`feat/checkin-portal`, done)
+
+- **Flow:** `/organizer/check-in` asks for the date (remembered on the device), then shows the door screen with a live counter, polled every 10 s.
+- **Three ways in:**
+  - **Scan:** the back camera, through `qr-scanner` 1.4.2, loaded only on this page (about 5.6 kB gzipped). It uses the phone's own barcode reader where there is one.
+  - **Type code.**
+  - **Search:** name, code or phone, with check-in and undo; undo asks for a reason.
+- **Results:** a full-width card that's green (let them in), amber (collect cash) or red (anything else), always with a title and an icon, and a vibration on phones.
+  - "Let them in" clears itself after 2.5 s; refusals wait for "Next ticket".
+  - The camera stays on, paused, under a result.
+  - A QR read again within 4 s is ignored, so one ticket isn't counted twice.
+- **Contrast:** the result colours are green-700 and red-700, because white on the brand success and error colours is only 2.5:1 and 3.8:1. The same pale-green issue affects the small status badges; that's for the Phase 8 accessibility pass.
