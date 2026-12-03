@@ -3,8 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { PublicEventDetail } from '@latike/types';
-import { Badge, Button } from '@latike/ui';
-import { formatMoney } from '@latike/utils';
+import { BookingPanel } from '@/components/BookingPanel';
 import { EventArt } from '@/components/EventArt';
 import { eventJsonLd, serializeJsonLd } from '@/lib/event-jsonld';
 import { getEvent, NotFoundError } from '@/lib/public-api';
@@ -43,7 +42,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EventPage({ params }: Props) {
   const event = await load((await params).slug);
   const url = `${SITE_URL}/events/${event.slug}`;
-  const dateOf = (sessionId: string | null) => event.sessions.find((s) => s.id === sessionId);
 
   return (
     <main>
@@ -140,39 +138,10 @@ export default async function EventPage({ params }: Props) {
                 Tickets aren&apos;t on sale yet.
               </p>
             ) : (
-              <ul className="mt-3 flex flex-col divide-y divide-border">
-                {event.ticketTypes.map((t) => {
-                  const session = dateOf(t.sessionId);
-                  return (
-                    <li key={t.id} className="flex items-start justify-between gap-3 py-2">
-                      <div>
-                        <p className="font-medium">{t.name}</p>
-                        {t.description && (
-                          <p className="text-sm text-foreground-secondary">{t.description}</p>
-                        )}
-                        {session && (
-                          <p className="text-xs text-foreground-muted">
-                            {formatLongDate(session.startsAt, event.timeZone)}
-                          </p>
-                        )}
-                        {t.requiresApproval && (
-                          <Badge variant="info" className="mt-1">
-                            Organizer approves
-                          </Badge>
-                        )}
-                      </div>
-                      <span className="whitespace-nowrap font-semibold">
-                        {t.priceMinor === 0 ? 'Free' : formatMoney(t.priceMinor, event.currency)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="mt-3">
+                <BookingPanel event={event} />
+              </div>
             )}
-            {/* Checkout arrives in Phase 4. */}
-            <Button className="mt-4 w-full" disabled>
-              Booking opens soon
-            </Button>
           </div>
           <a
             href={whatsappShare(

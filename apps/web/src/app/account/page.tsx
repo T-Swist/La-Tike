@@ -1,7 +1,7 @@
 'use client';
 
-import { Ticket } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState } from '@latike/ui';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@latike/ui';
+import { MyBookings } from '@/components/MyBookings';
 import { useSignOut } from '@/hooks/useSignOut';
 import { useAppSelector } from '@/store/hooks';
 
@@ -16,14 +16,10 @@ export default function AccountPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Your tickets</CardTitle>
+          <CardTitle>Your bookings</CardTitle>
         </CardHeader>
         <CardContent>
-          <EmptyState
-            icon={<Ticket className="h-10 w-10" aria-hidden />}
-            title="No tickets yet"
-            description="Tickets you book will show here, ready to scan at the door, even without internet."
-          />
+          <MyBookings />
         </CardContent>
       </Card>
 

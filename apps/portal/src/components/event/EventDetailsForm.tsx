@@ -106,10 +106,11 @@ export function EventDetailsForm({
           categoryId: event.categoryId,
           venueId: event.venueId,
           isOnline: event.isOnline,
+          allowPayAtDoor: event.allowPayAtDoor,
           onlineUrl: event.onlineUrl,
           currency: event.currency,
         }
-      : { currency: 'USD', isOnline: false, description: '' },
+      : { currency: 'USD', isOnline: false, allowPayAtDoor: false, description: '' },
   });
   const { errors, isSubmitting } = form.formState;
   const isOnline = form.watch('isOnline');
@@ -209,6 +210,18 @@ export function EventDetailsForm({
             </Button>
           </div>
         )}
+
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4" {...form.register('allowPayAtDoor')} />
+          <span>
+            <span className="font-medium">
+              Let people reserve paid tickets and pay cash at the door
+            </span>
+            <span className="block text-foreground-muted">
+              Your door team records each payment with a receipt number.
+            </span>
+          </span>
+        </label>
       </fieldset>
       {!disabled && (
         <Button type="submit" loading={isSubmitting} className="self-start">

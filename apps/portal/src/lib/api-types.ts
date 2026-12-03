@@ -62,6 +62,7 @@ export interface EventDetail {
   categoryId: string;
   venueId: string | null;
   isOnline: boolean;
+  allowPayAtDoor: boolean;
   onlineUrl: string | null;
   currency: Currency;
   timeZone: string;

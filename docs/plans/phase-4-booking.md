@@ -11,7 +11,7 @@ Stripe test mode and MoMo then plug into the same `PaymentProvider` interface wi
 
 Branches:
 - **4A `feat/booking-server`:** data model, checkout, payments interface with `mock` and `manual`, tickets, jobs, triggers, endpoints, tests.
-- **4B `feat/booking-web-portal`:**
+- **4B `feat/booking-web-portal` (done):**
   - **Web:** booking on the event page, checkout, confirmation, and `/account` bookings and tickets with the QR code.
   - **Portal:** orders page (approve, reject, record cash).
 - **4C, mobile on the new API (D7):** planned with the user separately. It touches the Expo app and its release.
@@ -99,3 +99,14 @@ On confirmation, buyers with a phone get an SMS with their order code and a link
 - **Jobs:** expiry and ended events.
 - **Tenant isolation:** organizers only see their own orders.
 - **Tickets:** codes are valid and QR tokens verify.
+
+## 4B. Web and portal (done)
+
+- **Web:**
+  - The event page books: date, quantities capped by live stock, pay now or at the door. Each attempt sends an Idempotency-Key.
+  - `/account` lists bookings, upcoming first.
+  - `/account/orders/[id]` shows the hold countdown, the test payment and cancel, and the tickets: QR codes drawn on the phone with `uqr` 0.1.2 (no dependencies), plus the typed code.
+- **Portal:**
+  - `/organizer/orders`: search by code, name or phone; filter by event and status; a drawer to accept or decline and to record cash with a receipt number.
+  - The event form gains "pay at the door".
+- **Offline tickets, partly:** a confirmed booking is kept on the phone and shown if the API can't be reached while the site is open. Opening the site with no connection at all needs a service worker; that comes with the scanner work in Phase 5.

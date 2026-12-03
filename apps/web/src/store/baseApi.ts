@@ -5,6 +5,6 @@ import { createAuthenticatedBaseQuery } from '@latike/utils/client';
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: createAuthenticatedBaseQuery('web'),
-  tagTypes: ['Me', 'Applications'],
+  tagTypes: ['Me', 'Applications', 'Availability', 'Orders'],
   endpoints: () => ({}),
 });

@@ -115,6 +115,7 @@ export class PublicService {
     return {
       ...toCard(event, now),
       description: event.description,
+      allowPayAtDoor: event.allowPayAtDoor,
       timeZone: event.timeZone,
       venue: event.venue,
       sessions: event.sessions

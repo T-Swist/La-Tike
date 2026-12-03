@@ -275,6 +275,8 @@ export interface PublicEventCard {
 
 export interface PublicEventDetail extends PublicEventCard {
   description: string;
+  /** Paid tickets can be reserved now and paid in cash at the door. */
+  allowPayAtDoor: boolean;
   timeZone: string;
   venue: { name: string; address: string; city: string; mapUrl: string | null } | null;
   sessions: Array<{ id: string; startsAt: string; endsAt: string; label: string | null }>;
