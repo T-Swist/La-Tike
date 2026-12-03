@@ -10,7 +10,10 @@ Branches:
   - A service worker so attendees can open their tickets with no connection at all.
   - The mobile scanner, once the mobile app is on the new API (4C).
 
-## 5A. Server
+## 5A. Server (`feat/checkin-server`, done)
+
+Delivered as planned, with 11 integration tests. Notes:
+- **Scans:** a QR whose signature doesn't match counts as "not found" (forged or damaged), and typed codes are checked against their check symbol before any lookup.
 
 ### Data
 - **`CheckIn`**, one row for **every** attempt, accepted or not (§4.5):

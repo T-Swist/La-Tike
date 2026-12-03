@@ -1,4 +1,6 @@
 import {
+  CheckInMethod as DbCheckInMethod,
+  CheckInResult as DbCheckInResult,
   Currency as DbCurrency,
   EventStatus as DbEventStatus,
   OrganizerModule as DbOrganizerModule,
@@ -9,6 +11,8 @@ import {
   PlatformRole as DbPlatformRole,
 } from '@prisma/client';
 import {
+  CheckInMethod,
+  CheckInResult,
   Currency,
   EventStatus,
   OrderStatus,
@@ -37,6 +41,8 @@ describe('Prisma enums match @latike/types', () => {
     ['OrderStatus', DbOrderStatus, OrderStatus],
     ['PaymentState', DbPaymentState, PaymentState],
     ['TicketStatus', DbTicketStatus, TicketStatus],
+    ['CheckInMethod', DbCheckInMethod, CheckInMethod],
+    ['CheckInResult', DbCheckInResult, CheckInResult],
   ])('%s', (_name, db, shared) => {
     expect(Object.values(db).sort()).toEqual(Object.values(shared).sort());
   });

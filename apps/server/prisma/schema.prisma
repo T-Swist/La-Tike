@@ -57,6 +57,8 @@ enum AuditAction {
   ORDER_REJECTED
   PAYMENT_RECORDED
   PAYMENT_MISMATCH
+  CHECK_IN_UNDONE
+  SCANNER_DEVICE_REVOKED
 }
 
 /// Keep in sync with Currency in @latike/types (enum-sync.spec.ts checks).
@@ -115,6 +117,8 @@ model User {
   eventsReviewed     Event[]           @relation("EventReviewer")
   orders             Order[]
   paymentsRecorded   Payment[]
+  checkIns           CheckIn[]
+  scannerDevices     ScannerDevice[]
 
   @@map("users")
 }
@@ -207,11 +211,12 @@ model Organizer {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
-  createdBy   User         @relation("OrganizerApplicant", fields: [createdById], references: [id], onDelete: Restrict)
-  reviewedBy  User?        @relation("OrganizerReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
-  memberships Membership[]
-  venues      Venue[]
-  events      Event[]
+  createdBy      User            @relation("OrganizerApplicant", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy     User?           @relation("OrganizerReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  memberships    Membership[]
+  venues         Venue[]
+  events         Event[]
+  scannerDevices ScannerDevice[]
 
   @@index([status])
   @@index([createdById])
@@ -310,6 +315,7 @@ model EventSession {
   ticketTypes TicketType[]
   orders      Order[]
   tickets     Ticket[]
+  checkIns    CheckIn[]
 
   @@index([eventId])
   @@index([startsAt])
@@ -451,6 +457,7 @@ model Ticket {
   orderItem  OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
   ticketType TicketType   @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
   session    EventSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  checkIns   CheckIn[]
 
   @@index([orderId])
   @@index([sessionId, status])
@@ -479,4 +486,70 @@ model Payment {
   @@unique([provider, providerReference])
   @@index([orderId])
   @@map("payments")
+}
+
+/// Keep in sync with CheckInMethod in @latike/types.
+enum CheckInMethod {
+  QR
+  CODE
+  SEARCH
+}
+
+/// Keep in sync with CheckInResult in @latike/types.
+enum CheckInResult {
+  ACCEPTED
+  ALREADY_USED
+  VOID
+  WRONG_DATE
+  NOT_FOUND
+  UNDONE
+}
+
+/// Every scan attempt at the door, accepted or not (brief §4.5), plus undos.
+/// Offline scanners send a clientOpId per scan; (deviceId, clientOpId) is
+/// unique, so re-sending a batch changes nothing.
+model CheckIn {
+  id          String        @id @default(uuid())
+  /// Null when nothing matched (unknown code, forged QR).
+  ticketId    String?
+  sessionId   String
+  scannedById String
+  deviceId    String?
+  clientOpId  String?
+  method      CheckInMethod
+  result      CheckInResult
+  /// The scanner's clock for offline scans; double scans are settled by the earliest.
+  scannedAt   DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+
+  ticket    Ticket?        @relation(fields: [ticketId], references: [id], onDelete: Restrict)
+  session   EventSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  scannedBy User           @relation(fields: [scannedById], references: [id], onDelete: Restrict)
+  device    ScannerDevice? @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+
+  @@unique([deviceId, clientOpId])
+  @@index([ticketId])
+  @@index([sessionId, result])
+  @@map("check_ins")
+}
+
+/// A phone or tablet registered to scan offline for an organizer. Registering
+/// the same installation again returns the same device; revoked ones can't
+/// download rosters or sync.
+model ScannerDevice {
+  id             String    @id @default(uuid())
+  organizerId    String
+  name           String
+  installationId String    @unique
+  registeredById String
+  revokedAt      DateTime?
+  lastSyncAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  organizer    Organizer @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  registeredBy User      @relation(fields: [registeredById], references: [id], onDelete: Restrict)
+  checkIns     CheckIn[]
+
+  @@index([organizerId])
+  @@map("scanner_devices")
 }
