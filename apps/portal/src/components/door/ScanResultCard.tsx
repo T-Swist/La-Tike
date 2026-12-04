@@ -1,9 +1,9 @@
 'use client';
 
-import { CheckCircle2, CircleDollarSign, XCircle } from 'lucide-react';
-import type { ScanOutcome } from '@latike/types';
+import { CheckCircle2, CircleDollarSign, WifiOff, XCircle } from 'lucide-react';
 import { Button, cn } from '@latike/ui';
 import { RESULT_TITLES, toneOf } from '@/lib/door';
+import type { DoorOutcome } from '@/lib/offline-door';
 
 // Darker than the brand success/error colours: white text on them is 5.0:1 (green-700)
 // and 6.5:1 (red-700), above WCAG AA, which matters in a dim, crowded doorway.
@@ -17,7 +17,7 @@ const STYLE = {
  * The answer, big enough to read at arm's length in a noisy doorway. Colour
  * is never the only signal: there is always a title and an icon.
  */
-export function ScanResultCard({ outcome, onNext }: { outcome: ScanOutcome; onNext: () => void }) {
+export function ScanResultCard({ outcome, onNext }: { outcome: DoorOutcome; onNext: () => void }) {
   const tone = toneOf(outcome);
   const { box, Icon } = STYLE[tone];
   const title = outcome.result === 'UNDONE' ? 'Undone' : RESULT_TITLES[outcome.result];
@@ -45,6 +45,12 @@ export function ScanResultCard({ outcome, onNext }: { outcome: ScanOutcome; onNe
         {usedAt && ` (at ${usedAt})`}
       </p>
       {outcome.ticket && <p className="font-mono text-sm opacity-80">{outcome.ticket.code}</p>}
+      {outcome.offline && (
+        <p className="flex items-center gap-1 text-sm font-semibold">
+          <WifiOff className="h-4 w-4" aria-hidden /> Checked offline, from this phone's list. It
+          syncs when the connection is back.
+        </p>
+      )}
       <Button variant="secondary" size="lg" onClick={onNext} className="mt-2 w-full max-w-xs">
         Next ticket
       </Button>

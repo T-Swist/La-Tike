@@ -182,8 +182,8 @@ describe('Phase 5A check-in (real Postgres + Redis)', () => {
   });
 
   describe('offline scanners', () => {
-    it('register is idempotent; the roster carries only token hashes', async () => {
-      const { door, day1, tickets } = await setup();
+    it('register is idempotent; the roster carries only token hashes, and the cash to collect', async () => {
+      const { door, day1, tickets, cash } = await setup('org-1', { payAtDoor: true });
       const a = await door('post', '/organizer/scanner-devices').send({ installationId: 'install-0001', name: 'Gate A' }).expect(201);
       const b = await door('post', '/organizer/scanner-devices').send({ installationId: 'install-0001', name: 'Gate A' }).expect(201);
       expect(b.body.data.id).toBe(a.body.data.id);
@@ -192,6 +192,9 @@ describe('Phase 5A check-in (real Postgres + Redis)', () => {
       const entry = roster.body.data.find((r: { ticketId: string }) => r.ticketId === tickets[0]!.id);
       expect(entry.tokenHash).toBe(createHash('sha256').update(tickets[0]!.qrToken).digest('hex'));
       expect(JSON.stringify(roster.body.data)).not.toContain(tickets[0]!.qrToken);
+      expect(entry.collect).toBeNull();
+      const unpaid = roster.body.data.find((r: { ticketId: string }) => r.ticketId === cash!.tickets[0]!.id);
+      expect(unpaid.collect).toEqual({ amountMinor: 3000, currency: 'USD' });
     });
 
     it('a batch sent twice is applied once; the earliest of two offline admissions wins', async () => {

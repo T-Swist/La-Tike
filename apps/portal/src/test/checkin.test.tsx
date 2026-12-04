@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SyncInput } from '@latike/types';
+import { formatTicketCode, generateTicketCode } from '@latike/utils';
 import CheckInPage from '@/app/organizer/check-in/page';
+import { OfflineDoor } from '@/components/door/useOfflineDoor';
 import { isRepeat, toneOf } from '@/lib/door';
-import { fakeApi, renderAs, userWith } from './render';
+import { doorStorage, sha256Hex } from '@/lib/offline-door';
+import { fakeApi, NETWORK_DOWN, renderAs, userWith } from './render';
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({}),
@@ -11,6 +15,15 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/organizer/check-in',
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// No IndexedDB in jsdom: the phone's storage is a Map here.
+const idb = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('idb-keyval', () => ({
+  createStore: () => 'store',
+  get: async (key: string) => structuredClone(idb.get(key)),
+  set: async (key: string, value: unknown) => void idb.set(key, structuredClone(value)),
+  del: async (key: string) => void idb.delete(key),
+  keys: async () => [...idb.keys()],
+}));
 // No camera in jsdom: a button stands in for "the camera decoded this QR".
 vi.mock('@/components/door/CameraScanner', () => ({
   CameraScanner: ({ onDecode, paused }: { onDecode: (t: string) => void; paused: boolean }) => (
@@ -25,6 +38,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   localStorage.clear();
+  idb.clear();
 });
 
 const door = userWith([
@@ -52,12 +66,15 @@ const ticket = {
 };
 const stats = { sessionId: 's1', issued: 3, checkedIn: 1, byTicketType: [] };
 
+/** `routes` stays live: a test can change an answer later (the connection drops, say). */
 async function openDoor(routes: Record<string, unknown>) {
-  const calls = fakeApi({
-    'GET /organizer/check-in/sessions': [session],
-    'GET /organizer/check-in/sessions/s1/stats': stats,
-    ...routes,
-  });
+  const calls = fakeApi(
+    Object.assign(routes, {
+      'GET /organizer/check-in/sessions': [session],
+      'GET /organizer/check-in/sessions/s1/stats': stats,
+      ...routes,
+    }),
+  );
   renderAs(door, <CheckInPage />);
   fireEvent.click(await screen.findByText('Gospel Evening'));
   expect(await screen.findByText(/of 3 checked in/)).toBeTruthy();
@@ -156,5 +173,105 @@ describe('door screen', () => {
         reason: 'Scanned the wrong phone',
       }),
     );
+  });
+});
+
+describe('offline door', () => {
+  it('a phone set up for offline keeps checking people in when the connection drops, then syncs', async () => {
+    const code = generateTicketCode();
+    const routes: Record<string, unknown> = {
+      'POST /organizer/scanner-devices': { id: 'dev-1', name: 'Gate A' },
+      'GET /organizer/check-in/sessions/s1/roster': [
+        {
+          ticketId: 'ticket-1',
+          code,
+          holderName: 'Musu Kollie',
+          ticketTypeName: 'RSVP',
+          status: 'VALID',
+          tokenHash: await sha256Hex('ticket-1.sig'),
+          collect: null,
+        },
+      ],
+      'POST /organizer/check-in/sync': [],
+    };
+    const calls = await openDoor(routes);
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up offline mode' }));
+    fireEvent.change(screen.getByLabelText('Name this phone'), { target: { value: 'Gate A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Download tickets' }));
+    expect(await screen.findByText(/Works offline: 1 ticket on Gate A/)).toBeTruthy();
+
+    // The connection drops: the phone answers from its list.
+    routes['POST /organizer/check-in/scan'] = NETWORK_DOWN;
+    routes['GET /organizer/check-in/sessions/s1/stats'] = NETWORK_DOWN;
+    fireEvent.click(screen.getByText('fake camera'));
+    expect(await screen.findByText('Let them in')).toBeTruthy();
+    expect(screen.getByText(/Checked offline/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next ticket' }));
+
+    // The same ticket typed in: the phone remembers it let them in.
+    fireEvent.click(screen.getByRole('tab', { name: /Type code/ }));
+    fireEvent.change(screen.getByLabelText('Ticket code'), {
+      target: { value: formatTicketCode(code) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    expect(await screen.findByText('Already used')).toBeTruthy();
+    expect(screen.getByText(/No connection/)).toBeTruthy();
+    expect(screen.getByText(/2 scans waiting to sync/)).toBeTruthy();
+    // Once it knows it's offline, it doesn't wait for the server again.
+    expect(calls.filter((c) => c.key === 'POST /organizer/check-in/scan')).toHaveLength(1);
+
+    // Back online: both attempts are sent, once.
+    routes['GET /organizer/check-in/sessions/s1/stats'] = stats;
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(screen.queryByText(/waiting to sync/)).toBeNull());
+    const syncs = calls.filter((c) => c.key === 'POST /organizer/check-in/sync');
+    expect(syncs).toHaveLength(1);
+    const body = syncs[0]!.body as SyncInput;
+    expect(body.deviceId).toBe('dev-1');
+    expect(body.operations).toEqual([
+      expect.objectContaining({ sessionId: 's1', ticketId: 'ticket-1', method: 'QR' }),
+      expect.objectContaining({ sessionId: 's1', ticketId: 'ticket-1', method: 'CODE' }),
+    ]);
+    expect(body.operations[0]).not.toHaveProperty('local');
+  });
+
+  it('a phone turned off by the owner forgets its list and says what could not be sent', async () => {
+    await doorStorage.saveDevice('org-1', {
+      installationId: 'i-1',
+      deviceId: 'dev-1',
+      name: 'Gate A',
+    });
+    await doorStorage.saveQueue('org-1', [
+      {
+        opId: 'op-1',
+        sessionId: 's1',
+        ticketId: 'ticket-1',
+        method: 'QR',
+        scannedAt: '2026-12-06T19:00:00.000Z',
+        local: 'ACCEPTED',
+      },
+    ]);
+    const turnedOff = {
+      status: 403,
+      data: {
+        success: false,
+        errorCode: 'FORBIDDEN',
+        message: 'This device was turned off by the organizer.',
+      },
+    };
+    const door = new OfflineDoor('org-1', 's1', {
+      register: vi.fn(),
+      roster: vi.fn(),
+      sync: vi.fn().mockRejectedValue(turnedOff),
+    });
+    await door.start();
+    await waitFor(() =>
+      expect(door.getSnapshot().problem).toBe(
+        "This device was turned off by the organizer. 1 offline scan couldn't be sent.",
+      ),
+    );
+    door.stop();
+    expect(door.getSnapshot()).toMatchObject({ deviceName: null, ready: false, pending: 0 });
+    expect(idb.size).toBe(0);
   });
 });

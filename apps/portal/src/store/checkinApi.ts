@@ -1,9 +1,13 @@
 import type {
   ApiSuccessResponse,
+  RegisterDeviceInput,
+  RosterEntry,
   ScanInput,
   ScanOutcome,
   ScannedTicket,
   SessionStats,
+  SyncInput,
+  SyncReceipt,
 } from '@latike/types';
 import { baseApi } from './baseApi';
 
@@ -16,6 +20,17 @@ export interface DoorSession {
 }
 
 export type SearchHit = ScannedTicket & { paymentState: string };
+
+export interface ScannerDevice {
+  id: string;
+  name: string;
+  revokedAt: string | null;
+  lastSyncAt: string | null;
+  createdAt: string;
+}
+
+/** A scan gives up after this, so an offline-ready phone answers from its own list instead. */
+const SCAN_TIMEOUT_MS = 6000;
 
 const data = <T>(r: ApiSuccessResponse<T>) => r.data;
 
@@ -37,7 +52,12 @@ export const checkinApi = baseApi.injectEndpoints({
       providesTags: (_r, _e, { sessionId }) => [{ type: 'DoorStats', id: sessionId }],
     }),
     scan: build.mutation<ScanOutcome, ScanInput>({
-      query: (body) => ({ url: 'organizer/check-in/scan', method: 'POST', body }),
+      query: (body) => ({
+        url: 'organizer/check-in/scan',
+        method: 'POST',
+        body,
+        timeout: SCAN_TIMEOUT_MS,
+      }),
       transformResponse: data<ScanOutcome>,
       invalidatesTags: (_r, _e, { sessionId }) => [{ type: 'DoorStats', id: sessionId }],
     }),
@@ -53,6 +73,34 @@ export const checkinApi = baseApi.injectEndpoints({
       transformResponse: data<ScannedTicket>,
       invalidatesTags: (_r, _e, { sessionId }) => [{ type: 'DoorStats', id: sessionId }],
     }),
+
+    // Offline scanning (5C)
+    doorDevices: build.query<ScannerDevice[], void>({
+      query: () => 'organizer/scanner-devices',
+      transformResponse: data<ScannerDevice[]>,
+      providesTags: ['DoorDevices'],
+    }),
+    registerDevice: build.mutation<ScannerDevice, RegisterDeviceInput>({
+      query: (body) => ({ url: 'organizer/scanner-devices', method: 'POST', body }),
+      transformResponse: data<ScannerDevice>,
+      invalidatesTags: ['DoorDevices'],
+    }),
+    revokeDevice: build.mutation<unknown, string>({
+      query: (id) => ({ url: `organizer/scanner-devices/${id}/revoke`, method: 'POST' }),
+      invalidatesTags: ['DoorDevices'],
+    }),
+    doorRoster: build.query<RosterEntry[], { sessionId: string; deviceId: string }>({
+      query: ({ sessionId, deviceId }) =>
+        `organizer/check-in/sessions/${sessionId}/roster?deviceId=${encodeURIComponent(deviceId)}`,
+      transformResponse: data<RosterEntry[]>,
+      // The phone keeps its own copy; no need for a second one in memory.
+      keepUnusedDataFor: 0,
+    }),
+    syncCheckIns: build.mutation<SyncReceipt[], SyncInput>({
+      query: (body) => ({ url: 'organizer/check-in/sync', method: 'POST', body }),
+      transformResponse: data<SyncReceipt[]>,
+      invalidatesTags: ['DoorStats', 'DoorDevices'],
+    }),
   }),
 });
 
@@ -62,4 +110,9 @@ export const {
   useDoorSearchQuery,
   useScanMutation,
   useUndoCheckInMutation,
+  useDoorDevicesQuery,
+  useRegisterDeviceMutation,
+  useRevokeDeviceMutation,
+  useLazyDoorRosterQuery,
+  useSyncCheckInsMutation,
 } = checkinApi;

@@ -14,6 +14,7 @@ export const baseApi = createApi({
     'AdminEvents',
     'Orders',
     'DoorStats',
+    'DoorDevices',
   ],
   endpoints: () => ({}),
 });

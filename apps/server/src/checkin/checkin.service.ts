@@ -235,6 +235,10 @@ export class CheckInService {
       ticketTypeName: t.ticketType.name,
       status: t.status,
       tokenHash: sha256(this.tokens.sign(t.id, t.sessionId)),
+      collect:
+        t.order.paymentState === 'PAY_AT_DOOR'
+          ? { amountMinor: t.order.totalMinor, currency: t.order.currency }
+          : null,
     }));
   }
 

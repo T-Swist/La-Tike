@@ -101,6 +101,8 @@ export interface RosterEntry {
   ticketTypeName: string;
   status: TicketStatus;
   tokenHash: string;
+  /** Pay-at-the-door tickets: the cash to collect, as the online scan would say. */
+  collect: { amountMinor: number; currency: Currency } | null;
 }
 
 export interface SyncReceipt {

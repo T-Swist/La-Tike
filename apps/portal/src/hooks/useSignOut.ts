@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { signedOut } from '@latike/utils/client';
+import { doorStorage } from '@/lib/offline-door';
 import { baseApi } from '@/store/baseApi';
 import { useLogoutAllMutation, useLogoutMutation } from '@/store/authApi';
 import { useAppDispatch } from '@/store/hooks';
@@ -20,6 +21,8 @@ export function useSignOut() {
     } catch {
       await fetch('/api/auth/clear-session', { method: 'POST' }).catch(() => undefined);
     }
+    // Ticket holders' names don't stay on a shared phone. Waiting offline scans do.
+    await doorStorage.forgetRosters().catch(() => undefined);
     dispatch(signedOut());
     dispatch(baseApi.util.resetApiState());
     router.replace('/login');

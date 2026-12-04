@@ -5,8 +5,8 @@ Brief §4.5 (tickets and check-in), §6.3 (check-in), §11 step 5. Builds on Pha
 Branches:
 - **5A `feat/checkin-server`:** scan, look up, undo, live counts, scanner devices, roster and offline sync.
 - **5B `feat/checkin-portal`:** the door screen in the portal: camera scanning, typing a code, search by name, a big pass/fail result, counts.
-- **5C (later, with the user):**
-  - Offline mode for the web scanner (roster in IndexedDB, syncs when back online).
+- **5C `feat/checkin-offline`:** offline mode for the web scanner (roster in IndexedDB, syncs when back online).
+- **Later:**
   - A service worker so attendees can open their tickets with no connection at all.
   - The mobile scanner, once the mobile app is on the new API (4C).
 
@@ -76,3 +76,48 @@ Delivered as planned, with 11 integration tests. Notes:
   - The camera stays on, paused, under a result.
   - A QR read again within 4 s is ignored, so one ticket isn't counted twice.
 - **Contrast:** the result colours are green-700 and red-700, because white on the brand success and error colours is only 2.5:1 and 3.8:1. The same pale-green issue affects the small status badges; that's for the Phase 8 accessibility pass.
+
+## 5C. Offline door screen (`feat/checkin-offline`, done)
+
+Venue connections drop. The door screen keeps working on the tickets it downloaded, and sends what it did when the connection comes back. Server side is 5A's devices, roster and sync.
+
+### Setting up a phone
+- On the door screen, "Set up offline mode": name the phone ("Gate A phone"), which registers it as a scanner device and downloads the date's roster.
+- The installation id is per organizer and kept on the phone, so setting up again gives the same device.
+- Data lives in IndexedDB (`idb-keyval`, 600 bytes). The phone asks the browser to keep it (`navigator.storage.persist`).
+- Needs HTTPS (for hashing and the camera); on plain http the option explains that.
+
+### Scanning
+1. Online first. A scan request gives up after 6 s.
+2. On a connection failure (or when the browser says it's offline), the phone checks its own list:
+   - **QR:** SHA-256 of the scanned text, looked up among the roster hashes. A QR not on the list is refused ("not on this phone's list"); it isn't queued, because the phone can't check its signature.
+   - **Typed code:** check symbol, then the roster. Unknown codes are queued too, so the server records the attempt.
+   - **Search:** by name or code within the roster.
+   - The result card says it was checked offline. Pay-at-door tickets still say how much cash to collect (the roster now carries `collect`).
+3. Every attempt that names a ticket or a code goes into a queue, with the phone's clock as `scannedAt`.
+
+### Syncing
+- When the connection comes back, every 15 s while scans are waiting, and before any online scan if scans are waiting (so the server knows about offline admissions before it answers).
+- Up to 500 operations per request; synced ones leave the queue.
+- If a ticket let in offline had already been used at another door, staff get a warning.
+- The roster is downloaded again after a sync empties the queue, and every 5 minutes while online.
+- If the device was turned off by the owner, its data and waiting scans are dropped and staff are told.
+
+### Privacy
+- Only the chosen date's roster is kept on the phone. Rosters are deleted on sign-out; the waiting queue (ticket ids and codes only) stays, so it can still be sent.
+- Owners and staff with Team access can turn a phone off from the check-in page ("Phones for offline scanning").
+
+### Limits (for later)
+- Reloading the page with no connection doesn't work: that needs a service worker (with the attendee offline tickets).
+- Tickets bought after the last roster download aren't on the phone's list.
+- Counts stay at the last number seen while offline.
+
+### Checks
+- Unit: local check (accept, already used, void, not found, collect, typed code with a bad check symbol).
+- Door screen: with the server unreachable, a scan is accepted from the roster, shows "checked offline", and the sync sends it once the connection is back; a second scan of the same ticket is "already used".
+- Server: the roster includes `collect` for pay-at-door tickets.
+
+### Done notes
+- Delivered as planned. The offline state lives in a small class outside React (`OfflineDoor`), so timers and sync never act on stale values; the door screen subscribes to it.
+- The counter's 10 s polling doubles as the connection check: once a scan has failed, the next ones go straight to the phone's list until the server answers again.
+- **Bundle:** `@latike/types` and `@latike/utils` are now marked `"sideEffects": false`. Before, importing `formatMoney` pulled every zod schema into a page (about 26 kB gzipped). Check-in is 167 kB first load (5B: 160 kB), and orders and the admin event page each dropped about 29 kB.

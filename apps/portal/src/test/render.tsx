@@ -16,9 +16,13 @@ export function renderAs(user: AuthUser, ui: ReactElement) {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+/** A route answered with this fails like a dropped connection (RTK sees FETCH_ERROR). */
+export const NETWORK_DOWN = Symbol('network down');
+
 /**
  * Fakes the API: `routes` maps "METHOD /path" to the `data` it answers with.
- * Returns the requests made, so a test can check what was sent.
+ * Returns the requests made, so a test can check what was sent. `routes` is
+ * read on every request, so a test can change answers as it goes.
  */
 export function fakeApi(routes: Record<string, unknown>) {
   const calls: Array<{ key: string; body: unknown }> = [];
@@ -41,6 +45,7 @@ export function fakeApi(routes: Record<string, unknown>) {
       const key = `${req.method} ${new URL(req.url).pathname.replace('/api/v1', '')}`;
       const text = await req.text();
       calls.push({ key, body: text ? JSON.parse(text) : undefined });
+      if (routes[key] === NETWORK_DOWN) throw new TypeError('Failed to fetch');
       if (!(key in routes))
         return json(404, { success: false, errorCode: 'NOT_FOUND', message: `No fake for ${key}` });
       return json(200, { success: true, data: routes[key] });

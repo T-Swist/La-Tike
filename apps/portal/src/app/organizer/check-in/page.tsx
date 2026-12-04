@@ -2,13 +2,17 @@
 
 import { ArrowLeft, Camera, Keyboard, ScanLine, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { ScanInput, ScanOutcome } from '@latike/types';
+import type { ScanInput } from '@latike/types';
 import { Badge, Button, cn, EmptyState, Input, Spinner } from '@latike/ui';
-import { errorMessage } from '@latike/utils/client';
+import { connectionProblem, errorMessage } from '@latike/utils/client';
 import { PageHeader, ReasonDialog } from '@/components/common';
 import { CameraScanner } from '@/components/door/CameraScanner';
+import { DoorDevices } from '@/components/door/DoorDevices';
+import { OfflinePanel } from '@/components/door/OfflinePanel';
 import { ScanResultCard } from '@/components/door/ScanResultCard';
+import { useOfflineDoor } from '@/components/door/useOfflineDoor';
 import { isRepeat, toneOf, vibrateFor } from '@/lib/door';
+import type { DoorOutcome } from '@/lib/offline-door';
 import { formatDateTime } from '@/lib/format';
 import { showError, showSuccess } from '@/lib/notify';
 import {
@@ -18,6 +22,7 @@ import {
   useScanMutation,
   useUndoCheckInMutation,
   type DoorSession,
+  type SearchHit,
 } from '@/store/checkinApi';
 
 type Mode = 'camera' | 'code' | 'search';
@@ -78,13 +83,20 @@ function ChooseDate({ onChoose }: { onChoose: (s: DoorSession) => void }) {
 function SearchPanel({
   sessionId,
   onScan,
+  offlineSearch,
 }: {
   sessionId: string;
   onScan: (input: ScanInput) => void;
+  /** Search on the phone's list; set when the phone has one and there's no connection. */
+  offlineSearch: ((q: string) => SearchHit[]) | null;
 }) {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
-  const { data, isFetching, error } = useDoorSearchQuery({ sessionId, q }, { skip: q.length < 2 });
+  const query = useDoorSearchQuery({ sessionId, q }, { skip: q.length < 2 || !!offlineSearch });
+  const offline = !!offlineSearch && q.length >= 2;
+  const data = offline ? offlineSearch(q) : query.data;
+  const error = offline ? null : query.error;
+  const isFetching = !offline && query.isFetching;
   const [undo, undoing] = useUndoCheckInMutation();
   const [undoFor, setUndoFor] = useState<string | null>(null);
 
@@ -108,6 +120,11 @@ function SearchPanel({
           <Search className="h-4 w-4" aria-hidden />
         </Button>
       </form>
+      {offline && (
+        <p className="text-sm text-foreground-muted">
+          No connection: searching this phone&apos;s list (names and codes).
+        </p>
+      )}
       {isFetching && <Spinner label="Searching" />}
       {error && <p className="text-sm text-error">{errorMessage(error, "We couldn't search.")}</p>}
       {data && data.length === 0 && (
@@ -135,7 +152,7 @@ function SearchPanel({
                 Check in
               </Button>
             )}
-            {t.status === 'CHECKED_IN' && (
+            {t.status === 'CHECKED_IN' && !offline && (
               <Button size="sm" variant="ghost" onClick={() => setUndoFor(t.id)}>
                 Undo
               </Button>
@@ -167,25 +184,67 @@ function SearchPanel({
 
 function DoorScreen({ session, onBack }: { session: DoorSession; onBack: () => void }) {
   const [mode, setMode] = useState<Mode>('camera');
-  const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
+  const [outcome, setOutcome] = useState<DoorOutcome | null>(null);
   const [code, setCode] = useState('');
-  const [scan, { isLoading }] = useScanMutation();
+  const [busy, setBusy] = useState(false);
+  const [scan] = useScanMutation();
   const stats = useDoorStatsQuery(session.id, { pollingInterval: 10_000 });
+  const { door, state: offline } = useOfflineDoor(session.id);
   const last = useRef<{ token: string; at: number } | null>(null);
 
-  async function submit(input: ScanInput) {
+  // The counter's polling doubles as the connection check.
+  useEffect(() => {
+    if (stats.fulfilledTimeStamp) door?.noteConnection(true);
+  }, [door, stats.fulfilledTimeStamp]);
+  useEffect(() => {
+    if (connectionProblem(stats.error)) door?.noteConnection(false);
+  }, [door, stats.error]);
+
+  async function online(input: ScanInput) {
+    const result = await scan(input).unwrap();
+    door?.noteConnection(true);
+    door?.remember(result);
+    return result;
+  }
+
+  /** The server answers if it can; otherwise a phone set up for offline answers from its list. */
+  async function answer(input: ScanInput): Promise<DoorOutcome | null> {
+    const local = door?.getSnapshot().ready ? door : null;
     try {
-      const result = await scan(input).unwrap();
+      if (!local) return await online(input);
+      if (local.getSnapshot().connected) {
+        // The server hears about this phone's offline admissions before it answers.
+        if (local.getSnapshot().pending > 0 && (await local.flush()) === 'offline')
+          return await local.check(input);
+        return await online(input);
+      }
+    } catch (error) {
+      if (!local || !connectionProblem(error)) {
+        showError(errorMessage(error, "We couldn't check that ticket. Try again."));
+        return null;
+      }
+      local.noteConnection(false);
+    }
+    return local.check(input);
+  }
+
+  async function submit(input: ScanInput) {
+    setBusy(true);
+    try {
+      const result = await answer(input);
+      if (!result) return;
       vibrateFor(toneOf(result));
       setOutcome(result);
-    } catch (error) {
-      showError(errorMessage(error, "We couldn't check that ticket. Try again."));
+    } catch {
+      showError("We couldn't check that ticket on this phone. Try again.");
+    } finally {
+      setBusy(false);
     }
   }
 
   function onDecode(token: string) {
     const now = Date.now();
-    if (outcome || isLoading || isRepeat(last.current, token, now)) return;
+    if (outcome || busy || isRepeat(last.current, token, now)) return;
     last.current = { token, at: now };
     void submit({ sessionId: session.id, token, method: 'QR' });
   }
@@ -224,6 +283,7 @@ function DoorScreen({ session, onBack }: { session: DoorSession; onBack: () => v
           </p>
         )}
       </header>
+      <OfflinePanel door={door} state={offline} />
 
       {outcome && <ScanResultCard outcome={outcome} onNext={() => setOutcome(null)} />}
       {!outcome && (
@@ -269,20 +329,26 @@ function DoorScreen({ session, onBack }: { session: DoorSession; onBack: () => v
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
-              <Button type="submit" size="lg" loading={isLoading}>
+              <Button type="submit" size="lg" loading={busy}>
                 Check in
               </Button>
             </form>
           )}
           {mode === 'search' && (
-            <SearchPanel sessionId={session.id} onScan={(input) => void submit(input)} />
+            <SearchPanel
+              sessionId={session.id}
+              onScan={(input) => void submit(input)}
+              offlineSearch={
+                door && offline.ready && !offline.connected ? (q) => door.search(q) : null
+              }
+            />
           )}
         </>
       )}
       {/* The camera stays on (hidden, paused) under a result, so the next scan starts instantly. */}
       {mode === 'camera' && (
         <div className={outcome ? 'hidden' : undefined}>
-          <CameraScanner onDecode={onDecode} paused={isLoading || outcome !== null} />
+          <CameraScanner onDecode={onDecode} paused={busy || outcome !== null} />
         </div>
       )}
     </div>
@@ -316,6 +382,7 @@ export default function CheckInPage() {
     <>
       <PageHeader title="Check-in" description="Choose the date you're checking people in for." />
       <ChooseDate onChoose={choose} />
+      <DoorDevices />
     </>
   );
 }
