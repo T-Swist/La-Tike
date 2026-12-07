@@ -1,20 +1,21 @@
 /*
- * La-Tike design tokens, from apps/mobile/src/theme/colors.ts.
+ * La-Tike design tokens. Brand orange is the logo's #FE8600.
  * Values are "R G B" so Tailwind can apply opacity: bg-primary/80.
  *
- * Contrast: brand orange #f97316 is 2.8:1 against white, so text on an orange
- * fill is near-black (7.5:1), and orange *text* on a light background uses
- * --lt-primary-text (#c2410c, 5.2:1). Both pass WCAG AA.
+ * Contrast: brand orange #FE8600 is 2.4:1 against white, so text on an orange
+ * fill is near-black (8.1:1; 6.4:1 on the hover shade), and orange *text* on a
+ * light background uses --lt-primary-text (#A85800, 5.2:1 on white, 4.5:1 in
+ * an orange badge). All pass WCAG AA.
  */
 :root {
-  --lt-primary: 249 115 22; /* #f97316 */
-  --lt-primary-light: 251 146 60; /* #fb923c */
-  --lt-primary-dark: 234 88 12; /* #ea580c */
+  --lt-primary: 254 134 0; /* #FE8600 */
+  --lt-primary-light: 255 159 51; /* #FF9F33 */
+  --lt-primary-dark: 224 118 0; /* #E07600 */
   --lt-primary-foreground: 10 10 10;
-  --lt-primary-text: 194 65 12; /* #c2410c */
+  --lt-primary-text: 168 88 0; /* #A85800 */
 
   /* Navy from the logo mark (#011534): headers, hero and footer. White on it is
-     17:1 and brand orange on it is 6:1, both above WCAG AA. Same in dark mode. */
+     17:1 and brand orange on it is 7.4:1, both above WCAG AA. Same in dark mode. */
   --lt-navy: 1 21 52;
   --lt-navy-foreground: 255 255 255;
 
@@ -34,7 +35,7 @@
 }
 
 .dark {
-  --lt-primary-text: 251 146 60; /* #fb923c on dark backgrounds */
+  --lt-primary-text: 254 134 0; /* #FE8600: 8.1:1 on the background, 6.8:1 on cards */
 
   --lt-background: 10 10 10; /* #0a0a0a */
   --lt-surface: 26 26 26; /* #1a1a1a */

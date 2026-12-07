@@ -1,8 +1,8 @@
 // La-Tike Brand Colors
 export const BRAND_COLORS = {
-  orange: '#f97316',
-  orangeLight: '#fb923c',
-  orangeDark: '#ea580c',
+  orange: '#FE8600',
+  orangeLight: '#FF9F33',
+  orangeDark: '#E07600',
   black: '#000000',
   white: '#ffffff',
   gray: {

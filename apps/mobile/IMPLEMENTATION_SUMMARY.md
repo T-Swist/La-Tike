@@ -15,7 +15,7 @@ La-Tike is a React Native mobile application for event ticketing in Poland, buil
 
 **Features:**
 - ✅ Light & Dark mode toggle
-- ✅ La-Tike brand colors (Orange #f97316, Black, White, Gray)
+- ✅ La-Tike brand colors (Orange #FE8600, from the logo, Black, White, Gray)
 - ✅ Theme persistence with AsyncStorage
 - ✅ Dynamic styling across all screens
 
@@ -176,7 +176,7 @@ AppNavigator
 ## 🎨 Design System
 
 ### **Colors:**
-- **Primary:** Orange (#f97316)
+- **Primary:** Orange (#FE8600, from the logo)
 - **Text:** Dynamic (Black in light, White in dark)
 - **Background:** Dynamic (White in light, Dark in dark)
 - **Success:** Green (#10b981)

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: 'Tickets and bookings for concerts, conferences and workshops in Liberia.',
 };
 
-export const viewport: Viewport = { themeColor: '#f97316' };
+export const viewport: Viewport = { themeColor: '#FE8600' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -48,7 +48,7 @@ Short decision records. Each one has a status, a decision, and the reason behind
 
 ## D9. Brand
 **Accepted.**
-- **Colours:** from `apps/mobile/src/theme/colors.ts` (orange `#f97316`, black, white, gray scale), with light and dark themes.
+- **Colours:** from `apps/mobile/src/theme/colors.ts` (orange `#f97316`, black, white, gray scale). **Updated 2026-12-07:** orange is now the logo's `#FE8600` in every app, with light and dark themes.
 - **Web fonts:** Space Grotesk (headings) and Inter (body) through `next/font`.
 - **getmazza** is a different brand. It is used only for layout ideas: hero slider, Today/Weekend/Free tabs, category tiles, WhatsApp support button.
 
