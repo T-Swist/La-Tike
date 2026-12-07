@@ -45,7 +45,9 @@ export class VenuesService {
     await this.find(organizerId, id);
     const used = await this.prisma.event.count({ where: { venueId: id } });
     if (used > 0) {
-      throw new ConflictException('This venue is used by an event. Change the event’s venue first.');
+      throw new ConflictException(
+        'This venue is used by an event. Change the event’s venue first.',
+      );
     }
     await this.prisma.venue.delete({ where: { id } });
   }
@@ -71,7 +73,10 @@ export class VenuesController {
 
   @Post()
   @Modules('EVENTS')
-  create(@CurrentUser() user: UserContext, @Body(new ZodValidationPipe(venueSchema)) body: VenueInput) {
+  create(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(venueSchema)) body: VenueInput,
+  ) {
     return this.venues.create(resolveOrganizerId(user), body);
   }
 

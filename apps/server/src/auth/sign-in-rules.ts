@@ -1,9 +1,4 @@
-import {
-  ADMIN_ROLES,
-  AppContext,
-  ORGANIZER_ROLES,
-  PlatformRole,
-} from '@latike/types';
+import { ADMIN_ROLES, AppContext, ORGANIZER_ROLES, PlatformRole } from '@latike/types';
 
 const CONTEXTS = new Set<string>(Object.values(AppContext));
 

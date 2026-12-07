@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Inject, Module, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Module,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -102,7 +112,9 @@ export class ScannerDevicesController {
 
   @Post()
   @Modules('CHECK_IN')
-  @ApiOperation({ summary: 'Register this device for offline scanning (same installation → same device)' })
+  @ApiOperation({
+    summary: 'Register this device for offline scanning (same installation → same device)',
+  })
   register(
     @CurrentUser() user: UserContext,
     @Body(new ZodValidationPipe(registerDeviceSchema)) body: RegisterDeviceInput,

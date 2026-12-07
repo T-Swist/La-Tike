@@ -8,7 +8,11 @@ import { useAppSelector } from '@/store/hooks';
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const user = useAppSelector((s) => s.auth.user);
   return (
-    <DashboardLayout area="/admin" items={ADMIN_NAV} canOpen={(item) => !!user && canOpenAdminItem(item, user.memberships)}>
+    <DashboardLayout
+      area="/admin"
+      items={ADMIN_NAV}
+      canOpen={(item) => !!user && canOpenAdminItem(item, user.memberships)}
+    >
       {children}
     </DashboardLayout>
   );

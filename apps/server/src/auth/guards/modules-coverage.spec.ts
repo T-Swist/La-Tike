@@ -32,13 +32,19 @@ function handlers(): Handler[] {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const exported = Object.values(require(file) as Record<string, unknown>);
     return exported
-      .filter((value): value is { name: string; prototype: Record<string, unknown> } => typeof value === 'function')
+      .filter(
+        (value): value is { name: string; prototype: Record<string, unknown> } =>
+          typeof value === 'function',
+      )
       .filter((cls) => Reflect.getMetadata(PATH_METADATA, cls) !== undefined)
       .flatMap((cls) =>
         Object.getOwnPropertyNames(cls.prototype)
           .filter((name) => name !== 'constructor')
           .map((name) => ({ name, fn: cls.prototype[name] }))
-          .filter(({ fn }) => typeof fn === 'function' && Reflect.getMetadata(PATH_METADATA, fn) !== undefined)
+          .filter(
+            ({ fn }) =>
+              typeof fn === 'function' && Reflect.getMetadata(PATH_METADATA, fn) !== undefined,
+          )
           .map(({ name, fn }) => {
             const roles: PlatformRole[] | undefined =
               Reflect.getMetadata(ROLES_KEY, fn as object) ?? Reflect.getMetadata(ROLES_KEY, cls);

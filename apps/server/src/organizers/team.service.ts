@@ -1,4 +1,10 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ORGANIZER_MODULE_LABELS,
@@ -38,7 +44,10 @@ export class TeamService {
 
   async list(organizerId: string) {
     const members = await this.prisma.membership.findMany({
-      where: { organizerId, role: { in: [PlatformRole.ORGANIZER_OWNER, PlatformRole.ORGANIZER_STAFF] } },
+      where: {
+        organizerId,
+        role: { in: [PlatformRole.ORGANIZER_OWNER, PlatformRole.ORGANIZER_STAFF] },
+      },
       orderBy: [{ isActive: 'desc' }, { assignedAt: 'asc' }],
       select: MEMBER_SELECT,
     });
@@ -61,7 +70,11 @@ export class TeamService {
     let user = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (user) {
       const existing = await this.prisma.membership.findFirst({
-        where: { userId: user.id, organizerId, role: { in: [PlatformRole.ORGANIZER_OWNER, PlatformRole.ORGANIZER_STAFF] } },
+        where: {
+          userId: user.id,
+          organizerId,
+          role: { in: [PlatformRole.ORGANIZER_OWNER, PlatformRole.ORGANIZER_STAFF] },
+        },
       });
       if (existing?.isActive) throw new ConflictException('This person is already on your team.');
       if (existing) {
@@ -96,7 +109,12 @@ export class TeamService {
     return { userId: user.id, activationUrl };
   }
 
-  async update(actor: UserContext, organizerId: string, membershipId: string, input: { title?: string | null; modules?: OrganizerModule[] }) {
+  async update(
+    actor: UserContext,
+    organizerId: string,
+    membershipId: string,
+    input: { title?: string | null; modules?: OrganizerModule[] },
+  ) {
     const member = await this.staffMember(actor, organizerId, membershipId);
     if (input.modules) this.assertCanGrant(actor, organizerId, input.modules);
     await this.prisma.membership.update({ where: { id: member.id }, data: input });
@@ -137,7 +155,11 @@ export class TeamService {
   }
 
   /** Staff with the TEAM module may hand out only modules they hold themselves; owners and admins any. */
-  private assertCanGrant(actor: UserContext, organizerId: string, modules: readonly OrganizerModule[]) {
+  private assertCanGrant(
+    actor: UserContext,
+    organizerId: string,
+    modules: readonly OrganizerModule[],
+  ) {
     const mine = actor.memberships.find((m) => m.organizerId === organizerId);
     if (!mine || mine.role !== PlatformRole.ORGANIZER_STAFF) return;
     const missing = modules.filter((m) => !mine.modules.includes(m));

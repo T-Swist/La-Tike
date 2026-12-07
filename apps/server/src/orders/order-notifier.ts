@@ -40,7 +40,10 @@ export class OrderNotifier {
       }[notice];
       await this.sms.send(order.user.phone, text);
     } catch (error) {
-      this.logger.error(`SMS for order ${orderId} (${notice}) failed`, error instanceof Error ? error.stack : String(error));
+      this.logger.error(
+        `SMS for order ${orderId} (${notice}) failed`,
+        error instanceof Error ? error.stack : String(error),
+      );
     }
   }
 }

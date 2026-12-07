@@ -21,7 +21,9 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
       message: issue.message,
     }));
     const message =
-      errors.length === 1 && errors[0] ? errors[0].message : 'Some details need fixing. Check the highlighted fields.';
+      errors.length === 1 && errors[0]
+        ? errors[0].message
+        : 'Some details need fixing. Check the highlighted fields.';
     throw new BadRequestException({ message, errors });
   }
 }

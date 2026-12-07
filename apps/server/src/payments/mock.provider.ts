@@ -3,7 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
 import { z } from 'zod';
 import type { Env } from '../config/env';
-import type { ChargeRequest, ChargeResult, PaymentNotice, PaymentProvider } from './payment-provider';
+import type {
+  ChargeRequest,
+  ChargeResult,
+  PaymentNotice,
+  PaymentProvider,
+} from './payment-provider';
 
 export const MOCK_SIGNATURE_HEADER = 'x-mock-signature';
 
@@ -43,7 +48,10 @@ export class MockPaymentProvider implements PaymentProvider {
     };
   }
 
-  verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): PaymentNotice | null {
+  verifyWebhook(
+    rawBody: Buffer,
+    headers: Record<string, string | string[] | undefined>,
+  ): PaymentNotice | null {
     const given = headers[MOCK_SIGNATURE_HEADER];
     if (typeof given !== 'string') return null;
     const expected = createHmac('sha256', this.key).update(rawBody).digest('hex');

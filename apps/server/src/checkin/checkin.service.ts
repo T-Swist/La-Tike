@@ -100,7 +100,10 @@ export class CheckInService {
         })
       ).map((t) => [t.id, t.name]),
     );
-    const byType = new Map<string, { ticketTypeId: string; name: string; issued: number; checkedIn: number }>();
+    const byType = new Map<
+      string,
+      { ticketTypeId: string; name: string; issued: number; checkedIn: number }
+    >();
     for (const r of rows) {
       const entry = byType.get(r.ticketTypeId) ?? {
         ticketTypeId: r.ticketTypeId,
@@ -154,7 +157,13 @@ export class CheckInService {
         ? { code: input.code }
         : { ticketId: input.ticketId! };
     return this.scanOne(
-      { organizerId, sessionId: input.sessionId, userId: user.userId, method: input.method, scannedAt: new Date() },
+      {
+        organizerId,
+        sessionId: input.sessionId,
+        userId: user.userId,
+        method: input.method,
+        scannedAt: new Date(),
+      },
       lookup,
     );
   }
@@ -166,11 +175,18 @@ export class CheckInService {
       include: TICKET,
     });
     if (!ticket) throw new NotFoundException('We couldn’t find that ticket.');
-    if (ticket.status !== 'CHECKED_IN') throw new ConflictException('This ticket hasn’t been checked in.');
+    if (ticket.status !== 'CHECKED_IN')
+      throw new ConflictException('This ticket hasn’t been checked in.');
     await this.prisma.$transaction(async (tx) => {
       await tx.ticket.update({ where: { id: ticket.id }, data: { status: 'VALID' } });
       await tx.checkIn.create({
-        data: { ticketId: ticket.id, sessionId: ticket.sessionId, scannedById: user.userId, method: 'SEARCH', result: 'UNDONE' },
+        data: {
+          ticketId: ticket.id,
+          sessionId: ticket.sessionId,
+          scannedById: user.userId,
+          method: 'SEARCH',
+          result: 'UNDONE',
+        },
       });
     });
     await this.audit.log({
@@ -187,16 +203,24 @@ export class CheckInService {
   // ----------------------------------------------------------- devices
 
   async registerDevice(user: UserContext, organizerId: string, input: RegisterDeviceInput) {
-    const existing = await this.prisma.scannerDevice.findUnique({ where: { installationId: input.installationId } });
+    const existing = await this.prisma.scannerDevice.findUnique({
+      where: { installationId: input.installationId },
+    });
     if (existing) {
       if (existing.organizerId !== organizerId) {
         throw new ConflictException('This device is registered to another organizer.');
       }
-      if (existing.revokedAt) throw new ForbiddenException('This device was turned off. Ask the owner to add it again.');
+      if (existing.revokedAt)
+        throw new ForbiddenException('This device was turned off. Ask the owner to add it again.');
       return existing;
     }
     return this.prisma.scannerDevice.create({
-      data: { organizerId, name: input.name, installationId: input.installationId, registeredById: user.userId },
+      data: {
+        organizerId,
+        name: input.name,
+        installationId: input.installationId,
+        registeredById: user.userId,
+      },
     });
   }
 
@@ -209,10 +233,15 @@ export class CheckInService {
   }
 
   async revokeDevice(user: UserContext, organizerId: string, deviceId: string) {
-    const device = await this.prisma.scannerDevice.findFirst({ where: { id: deviceId, organizerId } });
+    const device = await this.prisma.scannerDevice.findFirst({
+      where: { id: deviceId, organizerId },
+    });
     if (!device) throw new NotFoundException('We couldn’t find that device.');
     if (!device.revokedAt) {
-      await this.prisma.scannerDevice.update({ where: { id: device.id }, data: { revokedAt: new Date() } });
+      await this.prisma.scannerDevice.update({
+        where: { id: device.id },
+        data: { revokedAt: new Date() },
+      });
       await this.audit.log({
         userId: user.userId,
         actorLabel: user.email,
@@ -277,7 +306,10 @@ export class CheckInService {
       );
       receipts.push({ opId: op.opId, result: outcome.result, duplicate: false });
     }
-    await this.prisma.scannerDevice.update({ where: { id: input.deviceId }, data: { lastSyncAt: new Date() } });
+    await this.prisma.scannerDevice.update({
+      where: { id: input.deviceId },
+      data: { lastSyncAt: new Date() },
+    });
     // Original order back, so the device can match receipts to its queue.
     const byOp = new Map(receipts.map((r) => [r.opId, r]));
     return input.operations.map((o) => byOp.get(o.opId)!);
@@ -293,7 +325,10 @@ export class CheckInService {
         return this.outcome('NOT_FOUND', null);
       }
       await tx.$queryRaw`SELECT "id" FROM "tickets" WHERE "id" = ${found.id} FOR UPDATE`;
-      const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: found.id }, include: TICKET });
+      const ticket = await tx.ticket.findUniqueOrThrow({
+        where: { id: found.id },
+        include: TICKET,
+      });
 
       if (ticket.sessionId !== ctx.sessionId) {
         await this.record(tx, ctx, ticket.id, 'WRONG_DATE');
@@ -305,7 +340,10 @@ export class CheckInService {
           hour: '2-digit',
           minute: '2-digit',
         }).format(ticket.session.startsAt);
-        return { ...this.outcome('WRONG_DATE', ticket), message: `Wrong date. This ticket is for ${when}.` };
+        return {
+          ...this.outcome('WRONG_DATE', ticket),
+          message: `Wrong date. This ticket is for ${when}.`,
+        };
       }
       if (ticket.status === 'VOID') {
         await this.record(tx, ctx, ticket.id, 'VOID');
@@ -323,7 +361,10 @@ export class CheckInService {
           return this.outcome('ACCEPTED', ticket);
         }
         await this.record(tx, ctx, ticket.id, 'ALREADY_USED');
-        return { ...this.outcome('ALREADY_USED', ticket), usedAt: accepted?.scannedAt.toISOString() ?? null };
+        return {
+          ...this.outcome('ALREADY_USED', ticket),
+          usedAt: accepted?.scannedAt.toISOString() ?? null,
+        };
       }
       await tx.ticket.update({ where: { id: ticket.id }, data: { status: 'CHECKED_IN' } });
       await this.record(tx, ctx, ticket.id, 'ACCEPTED');
@@ -349,7 +390,10 @@ export class CheckInService {
     if ('token' in lookup) {
       const ticketId = lookup.token.split('.')[0];
       if (!ticketId) return null;
-      const ticket = await this.prisma.ticket.findFirst({ where: { id: ticketId, ...scope }, select: { id: true, sessionId: true } });
+      const ticket = await this.prisma.ticket.findFirst({
+        where: { id: ticketId, ...scope },
+        select: { id: true, sessionId: true },
+      });
       return ticket && this.tokens.verify(lookup.token, ticket.sessionId) ? ticket : null;
     }
     if ('code' in lookup) {
@@ -357,7 +401,10 @@ export class CheckInService {
       if (!code) return null;
       return this.prisma.ticket.findFirst({ where: { code, ...scope }, select: { id: true } });
     }
-    return this.prisma.ticket.findFirst({ where: { id: lookup.ticketId, ...scope }, select: { id: true } });
+    return this.prisma.ticket.findFirst({
+      where: { id: lookup.ticketId, ...scope },
+      select: { id: true },
+    });
   }
 
   private record(tx: Tx, ctx: ScanContext, ticketId: string | null, result: CheckInResult) {
@@ -396,15 +443,20 @@ export class CheckInService {
   }
 
   private async session(organizerId: string, sessionId: string) {
-    const session = await this.prisma.eventSession.findFirst({ where: { id: sessionId, event: { organizerId } } });
+    const session = await this.prisma.eventSession.findFirst({
+      where: { id: sessionId, event: { organizerId } },
+    });
     if (!session) throw new NotFoundException('We couldn’t find that date.');
     return session;
   }
 
   private async activeDevice(organizerId: string, deviceId: string) {
-    const device = await this.prisma.scannerDevice.findFirst({ where: { id: deviceId, organizerId } });
+    const device = await this.prisma.scannerDevice.findFirst({
+      where: { id: deviceId, organizerId },
+    });
     if (!device) throw new NotFoundException('This device isn’t registered.');
-    if (device.revokedAt) throw new ForbiddenException('This device was turned off by the organizer.');
+    if (device.revokedAt)
+      throw new ForbiddenException('This device was turned off by the organizer.');
     return device;
   }
 }

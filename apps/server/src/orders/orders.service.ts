@@ -28,7 +28,9 @@ const DETAIL = {
 type SummaryRow = Prisma.OrderGetPayload<{ include: typeof SUMMARY }>;
 type DetailRow = Prisma.OrderGetPayload<{ include: typeof DETAIL }>;
 
-const BUYER = { select: { id: true, firstName: true, lastName: true, phone: true, email: true } } as const;
+const BUYER = {
+  select: { id: true, firstName: true, lastName: true, phone: true, email: true },
+} as const;
 
 /** Reading orders: the buyer's own, and an organizer's (scoped to their events). */
 @Injectable()

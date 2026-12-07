@@ -31,10 +31,16 @@ export class CapturedSms implements SmsService {
 export async function bootApp(
   options: { controllers?: Type[]; sms?: SmsService } = {},
 ): Promise<NestExpressApplication> {
-  let builder = Test.createTestingModule({ imports: [AppModule], controllers: options.controllers ?? [] });
+  let builder = Test.createTestingModule({
+    imports: [AppModule],
+    controllers: options.controllers ?? [],
+  });
   if (options.sms) builder = builder.overrideProvider(SMS_SERVICE).useValue(options.sms);
   const moduleRef = await builder.compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true, logger: false });
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
+    rawBody: true,
+    logger: false,
+  });
   configureApp(app);
   await app.init();
   return app;
@@ -44,7 +50,9 @@ export async function bootApp(
 export async function resetRedis(app: NestExpressApplication): Promise<void> {
   const { client } = app.get(RedisService);
   if (client.options.db !== TEST_REDIS_DB) {
-    throw new Error(`Refusing to flush Redis database ${client.options.db}; tests use ${TEST_REDIS_DB}.`);
+    throw new Error(
+      `Refusing to flush Redis database ${client.options.db}; tests use ${TEST_REDIS_DB}.`,
+    );
   }
   await client.flushdb();
 }
@@ -98,11 +106,19 @@ export async function createMember(
   memberships: Array<{ role: PlatformRole; organizerId?: string; modules?: OrganizerModule[] }>,
 ) {
   const user = await createUser(prisma);
-  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(TEST_PASSWORD) } });
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(TEST_PASSWORD) },
+  });
   for (const m of memberships) {
     if (m.organizerId) await ensureOrganizer(prisma, m.organizerId, user.id);
     await prisma.membership.create({
-      data: { userId: user.id, role: m.role, organizerId: m.organizerId ?? null, modules: m.modules ?? [] },
+      data: {
+        userId: user.id,
+        role: m.role,
+        organizerId: m.organizerId ?? null,
+        modules: m.modules ?? [],
+      },
     });
   }
   return user as typeof user & { email: string };

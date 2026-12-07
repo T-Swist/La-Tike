@@ -45,7 +45,9 @@ function wrongApp(message: string): ForbiddenException {
 }
 
 function disabled(): ForbiddenException {
-  return new ForbiddenException('This account has been turned off. Contact La-Tike support for help.');
+  return new ForbiddenException(
+    'This account has been turned off. Contact La-Tike support for help.',
+  );
 }
 
 function invalidPhone(): BadRequestException {
@@ -55,7 +57,9 @@ function invalidPhone(): BadRequestException {
   });
 }
 
-export function toAuthUser(user: Omit<UserContext, 'sid' | 'appContext'> & { userId: string }): AuthUser {
+export function toAuthUser(
+  user: Omit<UserContext, 'sid' | 'appContext'> & { userId: string },
+): AuthUser {
   return {
     id: user.userId,
     email: user.email,
@@ -92,7 +96,10 @@ export class AuthService {
       15 * 60,
       'Too many sign-in attempts from this network. Wait 15 minutes and try again.',
     );
-    const user = await this.prisma.user.findUnique({ where: { email: input.email }, include: ACTIVE_MEMBERSHIPS });
+    const user = await this.prisma.user.findUnique({
+      where: { email: input.email },
+      include: ACTIVE_MEMBERSHIPS,
+    });
     if (!user) {
       await verifyPassword(null, input.password);
       throw new UnauthorizedException(WRONG_CREDENTIALS);
@@ -108,7 +115,9 @@ export class AuthService {
       if (fails.count >= MAX_WRONG_PASSWORDS) {
         await this.rateLimit.lock(lockKey, LOCK_SECONDS);
         await this.rateLimit.reset(failKey);
-        this.logger.warn(`Locked user=${user.id} after ${MAX_WRONG_PASSWORDS} wrong passwords (ip=${ip})`);
+        this.logger.warn(
+          `Locked user=${user.id} after ${MAX_WRONG_PASSWORDS} wrong passwords (ip=${ip})`,
+        );
       }
       throw new UnauthorizedException(WRONG_CREDENTIALS);
     }
@@ -117,9 +126,16 @@ export class AuthService {
     return this.startSession(user, ctx, res, 'password');
   }
 
-  async register(input: RegisterInput, ctx: AppContext, ip: string, res: Response): Promise<AuthResult> {
+  async register(
+    input: RegisterInput,
+    ctx: AppContext,
+    ip: string,
+    res: Response,
+  ): Promise<AuthResult> {
     if (!ATTENDEE_CONTEXTS.includes(ctx)) {
-      throw wrongApp('Create your account on the La-Tike website or app. Team members are invited by their organizer.');
+      throw wrongApp(
+        'Create your account on the La-Tike website or app. Team members are invited by their organizer.',
+      );
     }
     await this.rateLimit.enforce(
       `rl:register:ip:${ip}`,
@@ -144,7 +160,12 @@ export class AuthService {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException({
           message: 'An account with this email already exists. Sign in instead.',
-          errors: [{ field: 'email', message: 'An account with this email already exists. Sign in instead.' }],
+          errors: [
+            {
+              field: 'email',
+              message: 'An account with this email already exists. Sign in instead.',
+            },
+          ],
         });
       }
       throw error;
@@ -161,7 +182,8 @@ export class AuthService {
   }
 
   async requestOtp(rawPhone: string, ctx: AppContext, ip: string): Promise<{ sent: true }> {
-    if (!ATTENDEE_CONTEXTS.includes(ctx)) throw wrongApp('Team members sign in with their email and password.');
+    if (!ATTENDEE_CONTEXTS.includes(ctx))
+      throw wrongApp('Team members sign in with their email and password.');
     const phone = normalizePhone(rawPhone);
     if (!phone) throw invalidPhone();
     await this.otp.send(phone, ip);
@@ -169,7 +191,8 @@ export class AuthService {
   }
 
   async verifyOtp(input: OtpVerifyInput, ctx: AppContext, res: Response): Promise<AuthResult> {
-    if (!ATTENDEE_CONTEXTS.includes(ctx)) throw wrongApp('Team members sign in with their email and password.');
+    if (!ATTENDEE_CONTEXTS.includes(ctx))
+      throw wrongApp('Team members sign in with their email and password.');
     const phone = normalizePhone(input.phone);
     if (!phone) throw invalidPhone();
 
@@ -205,7 +228,10 @@ export class AuthService {
     if (!user) {
       user = await this.createPhoneUser(phone, input.firstName!, input.lastName!);
     } else if (!user.phoneVerifiedAt) {
-      await this.prisma.user.update({ where: { id: user.id }, data: { phoneVerifiedAt: new Date() } });
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { phoneVerifiedAt: new Date() },
+      });
     }
     if (!user.isActive) throw disabled();
     return this.startSession(user, ctx, res, 'phone code');
@@ -219,19 +245,30 @@ export class AuthService {
     ip: string,
     res: Response,
   ): Promise<{ renewed: true; tokens?: AuthResult['tokens'] }> {
-    await this.rateLimit.enforce(`rl:refresh:ip:${ip}`, 20, 60, 'Too many requests. Wait a minute and try again.');
-    if (!sid || !refreshToken) throw new UnauthorizedException('Your session has ended. Please sign in again.');
+    await this.rateLimit.enforce(
+      `rl:refresh:ip:${ip}`,
+      20,
+      60,
+      'Too many requests. Wait a minute and try again.',
+    );
+    if (!sid || !refreshToken)
+      throw new UnauthorizedException('Your session has ended. Please sign in again.');
 
     const outcome = await this.sessions.rotate(sid, refreshToken, ctx);
     if (outcome.status !== 'ok') {
       if (outcome.status === 'revoked') {
-        this.logger.warn(`Refresh token reuse on session ${sid.slice(0, 8)}…; session ended (ip=${ip})`);
+        this.logger.warn(
+          `Refresh token reuse on session ${sid.slice(0, 8)}…; session ended (ip=${ip})`,
+        );
       }
       this.clearCookies(res, ctx);
       throw new UnauthorizedException('Your session has ended. Please sign in again.');
     }
     const { session } = outcome;
-    const user = await this.prisma.user.findUnique({ where: { id: session.uid }, select: { isActive: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: session.uid },
+      select: { isActive: true },
+    });
     if (!user?.isActive) {
       await this.sessions.delete(sid);
       this.clearCookies(res, ctx);
@@ -243,7 +280,10 @@ export class AuthService {
       this.setCookies(res, ctx, accessToken, sid, outcome.refreshToken);
       return { renewed: true };
     }
-    return { renewed: true, tokens: { accessToken, refreshToken: outcome.refreshToken, sessionId: sid } };
+    return {
+      renewed: true,
+      tokens: { accessToken, refreshToken: outcome.refreshToken, sessionId: sid },
+    };
   }
 
   async logout(user: UserContext, res: Response): Promise<{ signedOut: true }> {
@@ -277,16 +317,28 @@ export class AuthService {
     if (!(await this.sessions.setIdentity(user.sid, identity))) {
       throw new UnauthorizedException('Your session has ended. Please sign in again.');
     }
-    const accessToken = await this.tokens.sign({ sub: user.userId, sid: user.sid, ...identity, ctx: user.appContext });
+    const accessToken = await this.tokens.sign({
+      sub: user.userId,
+      sid: user.sid,
+      ...identity,
+      ctx: user.appContext,
+    });
     const names = cookieNames(user.appContext);
     if (names) {
-      res.cookie(names.access, accessToken, { ...this.cookieOptions(), maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000 });
+      res.cookie(names.access, accessToken, {
+        ...this.cookieOptions(),
+        maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000,
+      });
     }
     this.logger.log(`Switched organizer: user=${user.userId} organizer=${organizerId}`);
     return { user: toAuthUser({ ...user, ...identity }), ...(names ? {} : { accessToken }) };
   }
 
-  private async createPhoneUser(phone: string, firstName: string, lastName: string): Promise<UserWithMemberships> {
+  private async createPhoneUser(
+    phone: string,
+    firstName: string,
+    lastName: string,
+  ): Promise<UserWithMemberships> {
     try {
       const user = await this.prisma.user.create({
         data: {
@@ -310,7 +362,10 @@ export class AuthService {
     } catch (error) {
       // Two verifications for the same new number at once: the other one created it.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        return this.prisma.user.findUniqueOrThrow({ where: { phone }, include: ACTIVE_MEMBERSHIPS });
+        return this.prisma.user.findUniqueOrThrow({
+          where: { phone },
+          include: ACTIVE_MEMBERSHIPS,
+        });
       }
       throw error;
     }
@@ -334,20 +389,29 @@ export class AuthService {
     }
 
     let memberships = user.memberships;
-    if (identity.role === PlatformRole.ATTENDEE && !memberships.some((m) => m.role === PlatformRole.ATTENDEE)) {
+    if (
+      identity.role === PlatformRole.ATTENDEE &&
+      !memberships.some((m) => m.role === PlatformRole.ATTENDEE)
+    ) {
       // Organizer staff and admins may also buy tickets; they get the attendee role on first use.
       await this.prisma.membership.createMany({
         data: [{ userId: user.id, role: PlatformRole.ATTENDEE }],
         skipDuplicates: true,
       });
-      memberships = (await this.prisma.user.findUniqueOrThrow({ where: { id: user.id }, include: ACTIVE_MEMBERSHIPS }))
-        .memberships;
+      memberships = (
+        await this.prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+          include: ACTIVE_MEMBERSHIPS,
+        })
+      ).memberships;
     }
 
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const { sid, refreshToken } = await this.sessions.create(user.id, identity, ctx);
     const accessToken = await this.tokens.sign({ sub: user.id, sid, role: identity.role, ctx });
-    this.logger.log(`Signed in: user=${user.id} role=${identity.role} context=${ctx} via=${method}`);
+    this.logger.log(
+      `Signed in: user=${user.id} role=${identity.role} context=${ctx} via=${method}`,
+    );
 
     const authUser = toAuthUser({
       userId: user.id,
@@ -371,7 +435,13 @@ export class AuthService {
     return { httpOnly: true, secure: this.isProduction, sameSite: 'lax' as const, path: '/' };
   }
 
-  private setCookies(res: Response, ctx: AppContext, accessToken: string, sid: string, refreshToken: string) {
+  private setCookies(
+    res: Response,
+    ctx: AppContext,
+    accessToken: string,
+    sid: string,
+    refreshToken: string,
+  ) {
     const names = cookieNames(ctx);
     if (!names) return;
     const base = this.cookieOptions();

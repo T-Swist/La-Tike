@@ -1,7 +1,17 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type OrganizerStatus } from '@prisma/client';
-import { PlatformRole, type OrganizerApplicationInput, type OrganizerProfileInput } from '@latike/types';
+import {
+  PlatformRole,
+  type OrganizerApplicationInput,
+  type OrganizerProfileInput,
+} from '@latike/types';
 import { normalizePhone } from '@latike/utils';
 import { AuditService } from '../audit/audit.service';
 import { ActivationService } from '../auth/services/activation.service';
@@ -10,7 +20,8 @@ import { makeSlug } from '../common/utils/slug';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 
-const PENDING_EXISTS = 'You already have an application waiting for review. We’ll let you know when it’s checked.';
+const PENDING_EXISTS =
+  'You already have an application waiting for review. We’ll let you know when it’s checked.';
 
 const ADMIN_DETAIL = {
   createdBy: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
@@ -28,7 +39,9 @@ function phoneOrThrow(raw: string | undefined): string | undefined {
 }
 
 function wrongStatus(action: string, status: OrganizerStatus): ConflictException {
-  return new ConflictException(`This organizer can't be ${action} while it is ${status.toLowerCase()}.`);
+  return new ConflictException(
+    `This organizer can't be ${action} while it is ${status.toLowerCase()}.`,
+  );
 }
 
 /** Applications, admin review and the organizer's own profile. */
@@ -46,7 +59,9 @@ export class OrganizersService {
   }
 
   async apply(user: UserContext, input: OrganizerApplicationInput) {
-    const pending = await this.prisma.organizer.count({ where: { createdById: user.userId, status: 'PENDING' } });
+    const pending = await this.prisma.organizer.count({
+      where: { createdById: user.userId, status: 'PENDING' },
+    });
     if (pending > 0) throw new ConflictException(PENDING_EXISTS);
     try {
       const organizer = await this.prisma.organizer.create({
@@ -81,7 +96,15 @@ export class OrganizersService {
     return this.prisma.organizer.findMany({
       where: { createdById: user.userId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, slug: true, name: true, status: true, reviewNote: true, createdAt: true, reviewedAt: true },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        status: true,
+        reviewNote: true,
+        createdAt: true,
+        reviewedAt: true,
+      },
     });
   }
 
@@ -97,11 +120,17 @@ export class OrganizersService {
       }),
       this.prisma.organizer.count({ where }),
     ]);
-    return { items, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
   }
 
   async get(id: string) {
-    const organizer = await this.prisma.organizer.findUnique({ where: { id }, include: ADMIN_DETAIL });
+    const organizer = await this.prisma.organizer.findUnique({
+      where: { id },
+      include: ADMIN_DETAIL,
+    });
     if (!organizer) throw new NotFoundException('This organizer no longer exists.');
     return organizer;
   }
@@ -114,9 +143,12 @@ export class OrganizersService {
    */
   async approve(admin: UserContext, id: string, note: string | null) {
     const organizer = await this.get(id);
-    if (organizer.status !== 'PENDING' && organizer.status !== 'SUSPENDED') throw wrongStatus('approved', organizer.status);
+    if (organizer.status !== 'PENDING' && organizer.status !== 'SUSPENDED')
+      throw wrongStatus('approved', organizer.status);
 
-    const applicant = await this.prisma.user.findUniqueOrThrow({ where: { id: organizer.createdById } });
+    const applicant = await this.prisma.user.findUniqueOrThrow({
+      where: { id: organizer.createdById },
+    });
     if (!applicant.email) {
       const taken = await this.prisma.user.findUnique({ where: { email: organizer.contactEmail } });
       if (taken) {
@@ -129,10 +161,18 @@ export class OrganizersService {
     await this.prisma.$transaction(async (tx) => {
       await tx.organizer.update({
         where: { id },
-        data: { status: 'APPROVED', reviewedById: admin.userId, reviewedAt: new Date(), reviewNote: note },
+        data: {
+          status: 'APPROVED',
+          reviewedById: admin.userId,
+          reviewedAt: new Date(),
+          reviewNote: note,
+        },
       });
       if (!applicant.email) {
-        await tx.user.update({ where: { id: applicant.id }, data: { email: organizer.contactEmail } });
+        await tx.user.update({
+          where: { id: applicant.id },
+          data: { email: organizer.contactEmail },
+        });
       }
       const existing = await tx.membership.findFirst({
         where: { userId: applicant.id, organizerId: id, role: PlatformRole.ORGANIZER_OWNER },
@@ -140,7 +180,9 @@ export class OrganizersService {
       if (existing) {
         await tx.membership.update({ where: { id: existing.id }, data: { isActive: true } });
       } else {
-        await tx.membership.create({ data: { userId: applicant.id, organizerId: id, role: PlatformRole.ORGANIZER_OWNER } });
+        await tx.membership.create({
+          data: { userId: applicant.id, organizerId: id, role: PlatformRole.ORGANIZER_OWNER },
+        });
       }
     });
     await this.audit.log({
@@ -164,7 +206,12 @@ export class OrganizersService {
     if (organizer.status !== 'PENDING') throw wrongStatus('rejected', organizer.status);
     await this.prisma.organizer.update({
       where: { id },
-      data: { status: 'REJECTED', reviewedById: admin.userId, reviewedAt: new Date(), reviewNote: note },
+      data: {
+        status: 'REJECTED',
+        reviewedById: admin.userId,
+        reviewedAt: new Date(),
+        reviewNote: note,
+      },
     });
     await this.audit.log({
       userId: admin.userId,
@@ -183,7 +230,12 @@ export class OrganizersService {
     if (organizer.status !== 'APPROVED') throw wrongStatus('suspended', organizer.status);
     await this.prisma.organizer.update({
       where: { id },
-      data: { status: 'SUSPENDED', reviewedById: admin.userId, reviewedAt: new Date(), reviewNote: note },
+      data: {
+        status: 'SUSPENDED',
+        reviewedById: admin.userId,
+        reviewedAt: new Date(),
+        reviewNote: note,
+      },
     });
     await this.audit.log({
       userId: admin.userId,
@@ -198,7 +250,8 @@ export class OrganizersService {
 
   async setTrusted(admin: UserContext, id: string, trusted: boolean) {
     const organizer = await this.get(id);
-    if (organizer.status !== 'APPROVED') throw wrongStatus(trusted ? 'trusted' : 'changed', organizer.status);
+    if (organizer.status !== 'APPROVED')
+      throw wrongStatus(trusted ? 'trusted' : 'changed', organizer.status);
     await this.prisma.organizer.update({ where: { id }, data: { isTrusted: trusted } });
     await this.audit.log({
       userId: admin.userId,

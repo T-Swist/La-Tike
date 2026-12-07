@@ -1,4 +1,16 @@
-import { BadRequestException, Body, Controller, Get, Headers, HttpCode, Inject, Ip, Post, Req, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Ip,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import {
@@ -27,7 +39,9 @@ import { cookieNames, parseAppContext } from './sign-in-rules';
 function requireContext(header: unknown): AppContext {
   const ctx = parseAppContext(header);
   if (!ctx) {
-    throw new BadRequestException("This request didn't say which La-Tike app sent it. Update the app and try again.");
+    throw new BadRequestException(
+      "This request didn't say which La-Tike app sent it. Update the app and try again.",
+    );
   }
   return ctx;
 }
@@ -81,7 +95,9 @@ export class AuthController {
   @Public()
   @Post('otp/verify')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Sign in with the SMS code; creates the account the first time (name required then)' })
+  @ApiOperation({
+    summary: 'Sign in with the SMS code; creates the account the first time (name required then)',
+  })
   verifyOtp(
     @Body(new ZodValidationPipe(otpVerifySchema)) body: OtpVerifyInput,
     @Headers('x-app-context') ctx: string | undefined,
@@ -93,7 +109,9 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Renew the access token (cookies for web/portal, body for mobile/scanner)' })
+  @ApiOperation({
+    summary: 'Renew the access token (cookies for web/portal, body for mobile/scanner)',
+  })
   refresh(
     @Req() req: Request,
     @Body() body: unknown,

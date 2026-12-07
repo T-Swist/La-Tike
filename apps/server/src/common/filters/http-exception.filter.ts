@@ -26,15 +26,15 @@ const DEFAULT_MESSAGES: Partial<Record<number, string>> = {
   [HttpStatus.NOT_FOUND]: 'There is nothing at this address. Check the link and try again.',
   [HttpStatus.TOO_MANY_REQUESTS]: 'Too many attempts. Please wait a few minutes and try again.',
 };
-const NEST_DEFAULT_TEXT = /^(Unauthorized|Forbidden( resource)?|Not Found|Cannot [A-Z]+ \S+|ThrottlerException.*|Too Many Requests)$/;
+const NEST_DEFAULT_TEXT =
+  /^(Unauthorized|Forbidden( resource)?|Not Found|Cannot [A-Z]+ \S+|ThrottlerException.*|Too Many Requests)$/;
 
 /** Field names from a unique violation: `meta.target` (classic engine) or the adapter's `constraint.fields`. */
 function uniqueFields(meta: Record<string, unknown> | undefined): string[] {
   const target = meta?.target;
   if (Array.isArray(target)) return target.map(String);
   const adapter = meta?.driverAdapterError as
-    | { cause?: { constraint?: { fields?: unknown } } }
-    | undefined;
+    { cause?: { constraint?: { fields?: unknown } } } | undefined;
   const fields = adapter?.cause?.constraint?.fields;
   return Array.isArray(fields) ? fields.map(String) : [];
 }
@@ -77,7 +77,8 @@ function prismaError(exception: unknown): Mapped | null {
       return {
         status: HttpStatus.NOT_FOUND,
         errorCode: ErrorCode.NOT_FOUND,
-        message: 'This record no longer exists. It may have been removed. Refresh the page and try again.',
+        message:
+          'This record no longer exists. It may have been removed. Refresh the page and try again.',
       };
     case 'P2003':
       return {

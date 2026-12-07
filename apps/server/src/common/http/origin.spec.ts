@@ -19,7 +19,9 @@ describe('isAllowedOrigin', () => {
   });
 
   it('allows http wildcard matches outside production', () => {
-    expect(isAllowedOrigin('http://portal.latike.com', { ...policy, isProduction: false })).toBe(true);
+    expect(isAllowedOrigin('http://portal.latike.com', { ...policy, isProduction: false })).toBe(
+      true,
+    );
   });
 
   it('is not fooled by look-alike hosts', () => {

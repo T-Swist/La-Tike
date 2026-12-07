@@ -32,7 +32,11 @@ export default function AdminEventPage() {
     try {
       await decide({ id, action, note }).unwrap();
       setRejecting(false);
-      showSuccess(action === 'approve' ? 'Published. It is live now.' : 'Sent back to the organizer with your note.');
+      showSuccess(
+        action === 'approve'
+          ? 'Published. It is live now.'
+          : 'Sent back to the organizer with your note.',
+      );
     } catch (err) {
       showError(errorMessage(err, "We couldn't save that decision."));
     }
@@ -40,7 +44,10 @@ export default function AdminEventPage() {
 
   return (
     <>
-      <Link href="/admin/events" className="mb-4 inline-flex items-center gap-1 text-sm text-foreground-secondary hover:underline">
+      <Link
+        href="/admin/events"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-foreground-secondary hover:underline"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden /> Events
       </Link>
       <div className="mb-4 flex flex-wrap items-center gap-3">

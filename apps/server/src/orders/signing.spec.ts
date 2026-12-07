@@ -1,12 +1,15 @@
 import { createHmac } from 'crypto';
 import type { ConfigService } from '@nestjs/config';
 import { normalizeTicketCode } from '@latike/utils';
-import { MOCK_SIGNATURE_HEADER, MockPaymentProvider, mockWebhookKey } from '../payments/mock.provider';
+import {
+  MOCK_SIGNATURE_HEADER,
+  MockPaymentProvider,
+  mockWebhookKey,
+} from '../payments/mock.provider';
 import { makeOrderCode, TicketTokens } from './ticket-tokens';
 
 const config = {
-  get: (key: string) =>
-    ({ TICKET_QR_SECRET: 'q'.repeat(40), JWT_SECRET: 'j'.repeat(40) })[key],
+  get: (key: string) => ({ TICKET_QR_SECRET: 'q'.repeat(40), JWT_SECRET: 'j'.repeat(40) })[key],
 } as unknown as ConfigService<never, true>;
 
 describe('TicketTokens', () => {
@@ -39,7 +42,10 @@ describe('MockPaymentProvider webhooks', () => {
   const body = Buffer.from(
     JSON.stringify({ orderId: 'o1', providerReference: 'r1', amountMinor: 1500, currency: 'USD' }),
   );
-  const sign = (raw: Buffer) => createHmac('sha256', mockWebhookKey('j'.repeat(40))).update(raw).digest('hex');
+  const sign = (raw: Buffer) =>
+    createHmac('sha256', mockWebhookKey('j'.repeat(40)))
+      .update(raw)
+      .digest('hex');
 
   it('accepts a correctly signed notice', () => {
     expect(provider.verifyWebhook(body, { [MOCK_SIGNATURE_HEADER]: sign(body) })).toEqual({

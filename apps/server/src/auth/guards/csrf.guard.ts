@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator';
@@ -49,7 +56,9 @@ export class CsrfGuard implements CanActivate {
     if (origin) {
       if (isAllowedOrigin(origin, this.policy)) return true;
       this.logger.warn(`Refused ${req.method} ${req.path}: origin ${origin}`);
-      throw new ForbiddenException("This request came from a site that isn't allowed to use La-Tike.");
+      throw new ForbiddenException(
+        "This request came from a site that isn't allowed to use La-Tike.",
+      );
     }
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
@@ -57,7 +66,11 @@ export class CsrfGuard implements CanActivate {
       context.getClass(),
     ]);
     if (isPublic || req.authVia === 'bearer') return true;
-    this.logger.warn(`Refused ${req.method} ${req.path}: cookie-authenticated request without an origin`);
-    throw new ForbiddenException("This request couldn't be verified. Refresh the page and try again.");
+    this.logger.warn(
+      `Refused ${req.method} ${req.path}: cookie-authenticated request without an origin`,
+    );
+    throw new ForbiddenException(
+      "This request couldn't be verified. Refresh the page and try again.",
+    );
   }
 }

@@ -41,11 +41,15 @@ describe('HttpExceptionFilter', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('maps an event lifecycle trigger refusal to a 409 without echoing the database text', () => {
-    const fromTrigger = prismaKnown('P2010', { message: 'EVENT_CANCELLED: event 3f2a... is cancelled' });
+    const fromTrigger = prismaKnown('P2010', {
+      message: 'EVENT_CANCELLED: event 3f2a... is cancelled',
+    });
     const { status, body } = run(fromTrigger);
     expect(status).toBe(409);
     expect(body.errorCode).toBe('EVENT_CANCELLED');
-    expect(body.message).toBe('This event was cancelled, so it can no longer be booked or changed.');
+    expect(body.message).toBe(
+      'This event was cancelled, so it can no longer be booked or changed.',
+    );
     expect(JSON.stringify(body)).not.toContain('3f2a');
 
     const incomplete = run(new Error('EVENT_INCOMPLETE: event x needs a session'));
@@ -93,7 +97,11 @@ describe('HttpExceptionFilter', () => {
   it.each([
     [new UnauthorizedException(), 401, 'Please sign in to continue.'],
     [new ForbiddenException(), 403, "Your account doesn't have permission to do this."],
-    [new NotFoundException('Cannot POST /api/v1/nope'), 404, 'There is nothing at this address. Check the link and try again.'],
+    [
+      new NotFoundException('Cannot POST /api/v1/nope'),
+      404,
+      'There is nothing at this address. Check the link and try again.',
+    ],
   ])('replaces Nest default text (%#)', (exception, code, message) => {
     const { status, body } = run(exception);
     expect(status).toBe(code);
@@ -101,7 +109,9 @@ describe('HttpExceptionFilter', () => {
   });
 
   it('keeps a specific 403 message written by a guard', () => {
-    const { body } = run(new ForbiddenException('You need the "Refunds and payouts" module to do this.'));
+    const { body } = run(
+      new ForbiddenException('You need the "Refunds and payouts" module to do this.'),
+    );
     expect(body.message).toBe('You need the "Refunds and payouts" module to do this.');
   });
 
@@ -143,7 +153,10 @@ describe('HttpExceptionFilter', () => {
     expect(body.reference).toMatch(/^[0-9A-F]{8}$/);
     expect(body.message).toContain(body.reference);
     expect(body.message).not.toContain('users');
-    expect(logError).toHaveBeenCalledWith(expect.stringContaining(`ref=${body.reference}`), expect.any(String));
+    expect(logError).toHaveBeenCalledWith(
+      expect.stringContaining(`ref=${body.reference}`),
+      expect.any(String),
+    );
   });
 
   it('never echoes an explicit 500 message', () => {
@@ -153,7 +166,9 @@ describe('HttpExceptionFilter', () => {
   });
 
   it('keeps a deliberate 503 message, with a reference', () => {
-    const { status, body } = run(new ServiceUnavailableException('The database is not reachable right now.'));
+    const { status, body } = run(
+      new ServiceUnavailableException('The database is not reachable right now.'),
+    );
     expect(status).toBe(503);
     expect(body.errorCode).toBe('SERVICE_UNAVAILABLE');
     expect(body.message).toBe('The database is not reachable right now.');

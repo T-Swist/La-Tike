@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   hasOrganizerAccess,
@@ -45,17 +52,23 @@ export class ModulesGuard implements CanActivate {
     const counted = effectiveMemberships(user.memberships, user.organizerId);
     // Admitted through another listed role (admin, owner here): RolesGuard's decision stands.
     if (counted.some((m) => m.role === PlatformRole.SUPER_ADMIN)) return true;
-    if (counted.some((m) => m.role !== PlatformRole.ORGANIZER_STAFF && roles.includes(m.role))) return true;
-    if (!counted.some((m) => m.role === PlatformRole.ORGANIZER_STAFF) || !user.organizerId) return true;
+    if (counted.some((m) => m.role !== PlatformRole.ORGANIZER_STAFF && roles.includes(m.role)))
+      return true;
+    if (!counted.some((m) => m.role === PlatformRole.ORGANIZER_STAFF) || !user.organizerId)
+      return true;
 
     const handler = `${context.getClass().name}.${context.getHandler().name}`;
     const rule = classify(this.reflector, targets);
     if (rule === 'base') return true;
     if (rule !== 'unclassified') {
       if (rule.modules.some((m) => hasOrganizerAccess(counted, m, user.organizerId!))) return true;
-      this.logger.warn(`Refused user=${user.userId} on ${handler}: missing ${rule.modules.join(' or ')}`);
+      this.logger.warn(
+        `Refused user=${user.userId} on ${handler}: missing ${rule.modules.join(' or ')}`,
+      );
       const labels = rule.modules.map((m) => ORGANIZER_MODULE_LABELS[m]).join(' or ');
-      throw new ForbiddenException(`Your team role doesn't include ${labels}. Ask the organizer's owner to add it.`);
+      throw new ForbiddenException(
+        `Your team role doesn't include ${labels}. Ask the organizer's owner to add it.`,
+      );
     }
     this.logger.warn(`Refused user=${user.userId} on ${handler}: unclassified`);
     throw new ForbiddenException('Only the organizer owner can do this.');

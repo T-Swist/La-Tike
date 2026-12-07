@@ -22,7 +22,8 @@ export const EVENT_MESSAGES: Record<EventViolationCode, string> = {
   EVENT_CANCELLED: 'This event was cancelled, so it can no longer be booked or changed.',
   EVENT_ARCHIVED: 'This event is archived, so it can no longer be booked or changed.',
   EVENT_CURRENCY_LOCKED: 'The currency can only be changed while the event is a draft.',
-  TICKET_TYPE_SESSION_MISMATCH: 'That date belongs to a different event. Refresh the page and try again.',
+  TICKET_TYPE_SESSION_MISMATCH:
+    'That date belongs to a different event. Refresh the page and try again.',
   PRICE_LOCKED:
     'This ticket type has already sold, so its price can’t change. Add a new ticket type with the new price instead.',
   TICKET_TYPE_SOLD: 'This ticket type has orders, so it can’t be removed.',
@@ -64,7 +65,8 @@ export function eventViolation(error: unknown): EventViolationCode | null {
   for (let depth = 0; depth <= MAX_DEPTH; depth += 1) {
     if (!(current instanceof Error) || seen.has(current)) return null;
     seen.add(current);
-    const found = codeIn(current.message) ?? codeIn(stringify((current as { meta?: unknown }).meta));
+    const found =
+      codeIn(current.message) ?? codeIn(stringify((current as { meta?: unknown }).meta));
     if (found) return found;
     current = (current as { cause?: unknown }).cause;
   }

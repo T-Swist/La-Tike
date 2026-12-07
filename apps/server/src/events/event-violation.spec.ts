@@ -2,14 +2,18 @@ import { eventViolation } from './event-violation';
 
 describe('eventViolation', () => {
   it('finds the token in the message, in meta, or on a nested cause', () => {
-    expect(eventViolation(new Error('EVENT_INCOMPLETE: event abc needs a session'))).toBe('EVENT_INCOMPLETE');
-    expect(eventViolation(Object.assign(new Error('db error'), { meta: { message: 'EVENT_ENDED: event x' } }))).toBe(
-      'EVENT_ENDED',
+    expect(eventViolation(new Error('EVENT_INCOMPLETE: event abc needs a session'))).toBe(
+      'EVENT_INCOMPLETE',
     );
+    expect(
+      eventViolation(
+        Object.assign(new Error('db error'), { meta: { message: 'EVENT_ENDED: event x' } }),
+      ),
+    ).toBe('EVENT_ENDED');
     const inner = new Error('ERROR: EVENT_CURRENCY_LOCKED: event y is PUBLISHED');
-    expect(eventViolation(new Error('outer', { cause: new Error('middle', { cause: inner }) }))).toBe(
-      'EVENT_CURRENCY_LOCKED',
-    );
+    expect(
+      eventViolation(new Error('outer', { cause: new Error('middle', { cause: inner }) })),
+    ).toBe('EVENT_CURRENCY_LOCKED');
   });
 
   it('ignores tokens glued to other words and non-errors', () => {

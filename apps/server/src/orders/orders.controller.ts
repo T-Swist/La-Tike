@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
@@ -41,7 +52,11 @@ export class BookingController {
   ) {}
 
   @Post('checkout')
-  @ApiHeader({ name: 'Idempotency-Key', required: false, description: 'Retrying with the same key returns the same order' })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: false,
+    description: 'Retrying with the same key returns the same order',
+  })
   @ApiOperation({ summary: 'Book tickets for one date' })
   book(
     @CurrentUser() user: UserContext,
@@ -90,7 +105,10 @@ export class OrganizerOrdersController {
   // Door staff look orders up too (to take cash), so CHECK_IN is enough to read.
   @Get()
   @Modules('ORDERS', 'CHECK_IN')
-  list(@CurrentUser() user: UserContext, @Query(new ZodValidationPipe(organizerQuery)) query: z.infer<typeof organizerQuery>) {
+  list(
+    @CurrentUser() user: UserContext,
+    @Query(new ZodValidationPipe(organizerQuery)) query: z.infer<typeof organizerQuery>,
+  ) {
     return this.orders.organizerOrders(resolveOrganizerId(user), query);
   }
 

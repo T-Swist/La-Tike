@@ -30,7 +30,12 @@ export default function AdminOrganizerPage() {
 
   async function run(action: 'approve' | 'reject' | 'suspend' | 'trust', note?: string) {
     try {
-      const result = await decide({ id, action, note, trusted: action === 'trust' ? !o!.isTrusted : undefined }).unwrap();
+      const result = await decide({
+        id,
+        action,
+        note,
+        trusted: action === 'trust' ? !o!.isTrusted : undefined,
+      }).unwrap();
       setAsking(null);
       if (action === 'approve') {
         const url = 'activationUrl' in result ? result.activationUrl : null;
@@ -54,7 +59,10 @@ export default function AdminOrganizerPage() {
 
   return (
     <>
-      <Link href="/admin/organizers" className="mb-4 inline-flex items-center gap-1 text-sm text-foreground-secondary hover:underline">
+      <Link
+        href="/admin/organizers"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-foreground-secondary hover:underline"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden /> Organizers
       </Link>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -74,7 +82,9 @@ export default function AdminOrganizerPage() {
                 </div>
               ))}
             </dl>
-            {o.reviewNote && <p className="text-sm text-foreground-secondary">Last note: {o.reviewNote}</p>}
+            {o.reviewNote && (
+              <p className="text-sm text-foreground-secondary">Last note: {o.reviewNote}</p>
+            )}
           </CardContent>
         </Card>
         {canDecide && (

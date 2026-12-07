@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PlatformRole } from '@latike/types';
 import { ROLES_KEY } from '../../common/decorators/roles.decorator';
@@ -26,7 +33,8 @@ export class RolesGuard implements CanActivate {
     const { user } = context.switchToHttp().getRequest<AuthedRequest>();
     if (!user) throw new ForbiddenException();
     const held = effectiveMemberships(user.memberships, user.organizerId).map((m) => m.role);
-    if (held.includes(PlatformRole.SUPER_ADMIN) || required.some((role) => held.includes(role))) return true;
+    if (held.includes(PlatformRole.SUPER_ADMIN) || required.some((role) => held.includes(role)))
+      return true;
 
     // Role names go to the log, never to the person.
     this.logger.warn(

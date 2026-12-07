@@ -36,8 +36,18 @@ class OpenController {
   me() {}
 }
 
-function membership(role: string, organizerId: string | null, modules: string[] = []): AuthMembership {
-  return { role: role as never, organizerId, organizerName: null, modules: modules as never, title: null };
+function membership(
+  role: string,
+  organizerId: string | null,
+  modules: string[] = [],
+): AuthMembership {
+  return {
+    role: role as never,
+    organizerId,
+    organizerName: null,
+    modules: modules as never,
+    title: null,
+  };
 }
 
 function user(memberships: AuthMembership[], organizerId: string | null): UserContext {
@@ -55,7 +65,11 @@ function user(memberships: AuthMembership[], organizerId: string | null): UserCo
   };
 }
 
-function ctx(cls: new () => object, method: string, request: Record<string, unknown>): ExecutionContext {
+function ctx(
+  cls: new () => object,
+  method: string,
+  request: Record<string, unknown>,
+): ExecutionContext {
   const handler = (cls.prototype as Record<string, () => void>)[method]!;
   return {
     getClass: () => cls,
@@ -101,19 +115,28 @@ describe('RolesGuard + ModulesGuard', () => {
   });
 
   it('refuses staff on an owner-only handler', () => {
-    expect(() => allowed(OrganizerController, 'ownerOnly', staff(['TEAM']))).toThrow(ForbiddenException);
+    expect(() => allowed(OrganizerController, 'ownerOnly', staff(['TEAM']))).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('counts an ownership elsewhere for nothing in the active organizer', () => {
     // Owns A, door staff at B, working in B: staff rules apply.
-    const mixed = user([membership('ORGANIZER_OWNER', 'A'), membership('ORGANIZER_STAFF', 'B', ['CHECK_IN'])], 'B');
+    const mixed = user(
+      [membership('ORGANIZER_OWNER', 'A'), membership('ORGANIZER_STAFF', 'B', ['CHECK_IN'])],
+      'B',
+    );
     expect(() => allowed(OrganizerController, 'ownerOnly', mixed)).toThrow(ForbiddenException);
     expect(() => allowed(OrganizerController, 'editTickets', mixed)).toThrow(ForbiddenException);
   });
 
   it('lets super admins and platform admins through organizer handlers', () => {
-    expect(allowed(OrganizerController, 'ownerOnly', user([membership('SUPER_ADMIN', null)], null))).toBe(true);
-    expect(allowed(AdminController, 'dashboard', user([membership('PLATFORM_ADMIN', null)], null))).toBe(true);
+    expect(
+      allowed(OrganizerController, 'ownerOnly', user([membership('SUPER_ADMIN', null)], null)),
+    ).toBe(true);
+    expect(
+      allowed(AdminController, 'dashboard', user([membership('PLATFORM_ADMIN', null)], null)),
+    ).toBe(true);
   });
 
   it('refuses attendees on admin and organizer handlers without naming roles', () => {
@@ -139,8 +162,12 @@ describe('CsrfGuard', () => {
       })[key],
   } as unknown as ConfigService<never, true>;
   const guard = new CsrfGuard(reflector, config);
-  const check = (method: string, headers: Record<string, string>, authVia?: string, handler = 'me') =>
-    guard.canActivate(ctx(OpenController, handler, { method, path: '/x', headers, authVia }));
+  const check = (
+    method: string,
+    headers: Record<string, string>,
+    authVia?: string,
+    handler = 'me',
+  ) => guard.canActivate(ctx(OpenController, handler, { method, path: '/x', headers, authVia }));
 
   it('ignores reads', () => {
     expect(check('GET', { origin: 'https://evil.example' })).toBe(true);
@@ -153,13 +180,19 @@ describe('CsrfGuard', () => {
   });
 
   it('refuses other origins, plain http subdomains in production, and "null"', () => {
-    expect(() => check('POST', { origin: 'https://evil.example' }, 'cookie')).toThrow(ForbiddenException);
-    expect(() => check('POST', { origin: 'http://app.latike.com' }, 'cookie')).toThrow(ForbiddenException);
+    expect(() => check('POST', { origin: 'https://evil.example' }, 'cookie')).toThrow(
+      ForbiddenException,
+    );
+    expect(() => check('POST', { origin: 'http://app.latike.com' }, 'cookie')).toThrow(
+      ForbiddenException,
+    );
     expect(() => check('DELETE', { origin: 'null' }, 'cookie')).toThrow(ForbiddenException);
   });
 
   it('refuses a foreign origin on public routes too (no login CSRF)', () => {
-    expect(() => check('POST', { origin: 'https://evil.example' }, undefined, 'login')).toThrow(ForbiddenException);
+    expect(() => check('POST', { origin: 'https://evil.example' }, undefined, 'login')).toThrow(
+      ForbiddenException,
+    );
   });
 
   it('without an origin: allows Bearer and public routes, refuses cookies', () => {

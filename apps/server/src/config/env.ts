@@ -34,7 +34,11 @@ export const envSchema = z.object({
   CORS_ORIGINS: csv,
   CORS_WILDCARD_DOMAINS: csv,
   /** How long a session lasts without a refresh. Every refresh renews it. Default 30 days. */
-  SESSION_TTL_SECONDS: z.coerce.number().int().min(300).default(60 * 60 * 24 * 30),
+  SESSION_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(300)
+    .default(60 * 60 * 24 * 30),
   /** Who sends sign-in codes. "console" only logs them, for development. */
   SMS_PROVIDER: z.enum(['console']).default('console'),
   /** Where the organizer portal runs; activation links point here. Required in production. */
@@ -64,11 +68,15 @@ export type Env = z.infer<typeof envSchema>;
 export function validateEnv(raw: Record<string, unknown>): Env {
   const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
-    const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`);
+    const problems = parsed.error.issues.map(
+      (i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`,
+    );
     throw new Error(`Invalid server configuration:\n${problems.join('\n')}`);
   }
   if (parsed.data.JWT_SECRET === parsed.data.JWT_REFRESH_SECRET) {
-    throw new Error('Invalid server configuration:\n  - JWT_REFRESH_SECRET must differ from JWT_SECRET');
+    throw new Error(
+      'Invalid server configuration:\n  - JWT_REFRESH_SECRET must differ from JWT_SECRET',
+    );
   }
   if (parsed.data.NODE_ENV === 'production' && (!raw.PORTAL_URL || !raw.WEB_URL)) {
     throw new Error(

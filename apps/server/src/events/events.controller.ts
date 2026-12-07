@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Module,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -29,7 +41,9 @@ import { EventsService } from './events.service';
 const { SUPER_ADMIN, PLATFORM_ADMIN, SUPPORT, ORGANIZER_OWNER, ORGANIZER_STAFF } = PlatformRole;
 
 const adminQuery = z.object({
-  status: z.enum(Object.values(EventStatus) as [EventStatus, ...EventStatus[]]).default('PENDING_REVIEW'),
+  status: z
+    .enum(Object.values(EventStatus) as [EventStatus, ...EventStatus[]])
+    .default('PENDING_REVIEW'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -49,7 +63,10 @@ export class OrganizerEventsController {
   @Post()
   @Modules('EVENTS')
   @ApiOperation({ summary: 'Create a draft event' })
-  create(@CurrentUser() user: UserContext, @Body(new ZodValidationPipe(eventCreateSchema)) body: EventCreateInput) {
+  create(
+    @CurrentUser() user: UserContext,
+    @Body(new ZodValidationPipe(eventCreateSchema)) body: EventCreateInput,
+  ) {
     return this.events.create(user, resolveOrganizerId(user), body);
   }
 
@@ -126,7 +143,11 @@ export class OrganizerEventsController {
 
   @Delete(':id/sessions/:sessionId')
   @Modules('EVENTS')
-  removeSession(@CurrentUser() user: UserContext, @Param('id') id: string, @Param('sessionId') sessionId: string) {
+  removeSession(
+    @CurrentUser() user: UserContext,
+    @Param('id') id: string,
+    @Param('sessionId') sessionId: string,
+  ) {
     return this.events.removeSession(resolveOrganizerId(user), id, sessionId);
   }
 
@@ -147,7 +168,8 @@ export class OrganizerEventsController {
     @CurrentUser() user: UserContext,
     @Param('id') id: string,
     @Param('ticketTypeId') ticketTypeId: string,
-    @Body(new ZodValidationPipe(ticketTypeUpdateSchema)) body: z.infer<typeof ticketTypeUpdateSchema>,
+    @Body(new ZodValidationPipe(ticketTypeUpdateSchema))
+    body: z.infer<typeof ticketTypeUpdateSchema>,
   ) {
     return this.events.updateTicketType(resolveOrganizerId(user), id, ticketTypeId, body);
   }
@@ -204,5 +226,8 @@ export class AdminEventsController {
   }
 }
 
-@Module({ controllers: [OrganizerEventsController, AdminEventsController], providers: [EventsService] })
+@Module({
+  controllers: [OrganizerEventsController, AdminEventsController],
+  providers: [EventsService],
+})
 export class EventsModule {}

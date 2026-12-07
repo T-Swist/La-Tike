@@ -1,4 +1,13 @@
-import { Controller, Get, Inject, Injectable, Module, NotFoundException, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Inject,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import {
@@ -27,7 +36,10 @@ const CARD = {
   organizer: { select: { slug: true, name: true } },
   venue: { select: { name: true, address: true, city: true, mapUrl: true } },
   sessions: { orderBy: { startsAt: 'asc' } },
-  ticketTypes: { where: { isHidden: false }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+  ticketTypes: {
+    where: { isHidden: false },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  },
 } satisfies Prisma.EventInclude;
 
 type CardEvent = Prisma.EventGetPayload<{ include: typeof CARD }>;
@@ -61,7 +73,10 @@ export class PublicService {
 
   /** With ids, which the organizer event form submits. */
   categories(): Promise<CategoryOption[]> {
-    return this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' }, select: { id: true, slug: true, name: true } });
+    return this.prisma.category.findMany({
+      orderBy: { sortOrder: 'asc' },
+      select: { id: true, slug: true, name: true },
+    });
   }
 
   /**
@@ -104,13 +119,21 @@ export class PublicService {
     const total = Number(rows[0]?.total ?? 0);
     return {
       items: ids.flatMap((id) => (byId.has(id) ? [toCard(byId.get(id)!, now)] : [])),
-      meta: { page: query.page, limit: query.limit, total, totalPages: Math.max(1, Math.ceil(total / query.limit)) },
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / query.limit)),
+      },
     };
   }
 
   async event(slug: string): Promise<PublicEventDetail> {
     const event = await this.prisma.event.findFirst({ where: { slug, ...VISIBLE }, include: CARD });
-    if (!event) throw new NotFoundException('We couldn’t find that event. It may have ended or been taken down.');
+    if (!event)
+      throw new NotFoundException(
+        'We couldn’t find that event. It may have ended or been taken down.',
+      );
     const now = new Date();
     return {
       ...toCard(event, now),
@@ -120,7 +143,12 @@ export class PublicService {
       venue: event.venue,
       sessions: event.sessions
         .filter((s) => s.endsAt > now)
-        .map((s) => ({ id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), label: s.label })),
+        .map((s) => ({
+          id: s.id,
+          startsAt: s.startsAt.toISOString(),
+          endsAt: s.endsAt.toISOString(),
+          label: s.label,
+        })),
       ticketTypes: event.ticketTypes.map((t) => ({
         id: t.id,
         name: t.name,
@@ -149,8 +177,17 @@ export class PublicService {
     const rows: AvailabilityRow[] = [];
     for (const session of event.sessions) {
       const types = event.ticketTypes.filter((t) => !t.sessionId || t.sessionId === session.id);
-      const remaining = await remainingOnDate(this.prisma, session.id, types.map((t) => t.id));
-      for (const t of types) rows.push({ ticketTypeId: t.id, sessionId: session.id, remaining: remaining.get(t.id) ?? 0 });
+      const remaining = await remainingOnDate(
+        this.prisma,
+        session.id,
+        types.map((t) => t.id),
+      );
+      for (const t of types)
+        rows.push({
+          ticketTypeId: t.id,
+          sessionId: session.id,
+          remaining: remaining.get(t.id) ?? 0,
+        });
     }
     return rows;
   }
@@ -169,7 +206,9 @@ export class PublicService {
     const { id: _id, ...rest } = organizer;
     return {
       ...rest,
-      events: events.map((e) => toCard(e, now)).sort((a, b) => a.nextSessionAt.localeCompare(b.nextSessionAt)),
+      events: events
+        .map((e) => toCard(e, now))
+        .sort((a, b) => a.nextSessionAt.localeCompare(b.nextSessionAt)),
     };
   }
 }

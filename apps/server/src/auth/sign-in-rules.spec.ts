@@ -1,4 +1,9 @@
-import { cookieNames, effectiveMemberships, parseAppContext, sessionIdentity } from './sign-in-rules';
+import {
+  cookieNames,
+  effectiveMemberships,
+  parseAppContext,
+  sessionIdentity,
+} from './sign-in-rules';
 
 const m = (role: string, organizerId: string | null, daysAgo = 0) => ({
   role: role as never,
@@ -29,7 +34,11 @@ describe('cookieNames', () => {
       sid: 'att_sid',
       refresh: 'att_refresh_token',
     });
-    expect(cookieNames('portal')).toEqual({ access: 'access_token', sid: 'sid', refresh: 'refresh_token' });
+    expect(cookieNames('portal')).toEqual({
+      access: 'access_token',
+      sid: 'sid',
+      refresh: 'refresh_token',
+    });
     expect(cookieNames('mobile')).toBeNull();
     expect(cookieNames('scanner')).toBeNull();
   });
@@ -38,7 +47,10 @@ describe('cookieNames', () => {
 describe('sessionIdentity', () => {
   it('lets anyone into web as an attendee', () => {
     expect(sessionIdentity([], 'web')).toEqual({ role: 'ATTENDEE', organizerId: null });
-    expect(sessionIdentity([m('SUPER_ADMIN', null)], 'web')).toEqual({ role: 'ATTENDEE', organizerId: null });
+    expect(sessionIdentity([m('SUPER_ADMIN', null)], 'web')).toEqual({
+      role: 'ATTENDEE',
+      organizerId: null,
+    });
   });
 
   it('refuses an attendee-only account in portal and scanner', () => {
@@ -55,8 +67,14 @@ describe('sessionIdentity', () => {
 
   it('picks the most recently assigned organizer when there is no admin role', () => {
     const memberships = [m('ORGANIZER_OWNER', 'org-old', 30), m('ORGANIZER_STAFF', 'org-new', 1)];
-    expect(sessionIdentity(memberships, 'portal')).toEqual({ role: 'ORGANIZER_STAFF', organizerId: 'org-new' });
-    expect(sessionIdentity(memberships, 'mobile')).toEqual({ role: 'ATTENDEE', organizerId: 'org-new' });
+    expect(sessionIdentity(memberships, 'portal')).toEqual({
+      role: 'ORGANIZER_STAFF',
+      organizerId: 'org-new',
+    });
+    expect(sessionIdentity(memberships, 'mobile')).toEqual({
+      role: 'ATTENDEE',
+      organizerId: 'org-new',
+    });
   });
 
   it('keeps support staff out of the scanner but lets organizers in', () => {
@@ -71,7 +89,10 @@ describe('sessionIdentity', () => {
 describe('effectiveMemberships', () => {
   it('keeps platform roles and the active organizer only', () => {
     const memberships = [m('ORGANIZER_OWNER', 'A'), m('ORGANIZER_STAFF', 'B'), m('ATTENDEE', null)];
-    expect(effectiveMemberships(memberships, 'B').map((x) => x.role)).toEqual(['ORGANIZER_STAFF', 'ATTENDEE']);
+    expect(effectiveMemberships(memberships, 'B').map((x) => x.role)).toEqual([
+      'ORGANIZER_STAFF',
+      'ATTENDEE',
+    ]);
     expect(effectiveMemberships(memberships, null).map((x) => x.role)).toEqual(['ATTENDEE']);
   });
 });

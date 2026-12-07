@@ -5,7 +5,10 @@ import { ZodValidationPipe } from './zod-validation.pipe';
 
 const schema = z.object({
   email: z.email('Enter a valid email address.'),
-  items: cappedArray(z.object({ quantity: z.number().int().min(1, 'Choose at least 1 ticket.') }), 3),
+  items: cappedArray(
+    z.object({ quantity: z.number().int().min(1, 'Choose at least 1 ticket.') }),
+    3,
+  ),
 });
 
 function fail(value: unknown) {
@@ -33,7 +36,10 @@ describe('ZodValidationPipe', () => {
   it('gives dotted paths and a general sentence when several fail', () => {
     const res = fail({ email: 'nope', items: [{ quantity: 0 }] });
     expect(res.message).toBe('Some details need fixing. Check the highlighted fields.');
-    expect(res.errors).toContainEqual({ field: 'items.0.quantity', message: 'Choose at least 1 ticket.' });
+    expect(res.errors).toContainEqual({
+      field: 'items.0.quantity',
+      message: 'Choose at least 1 ticket.',
+    });
   });
 
   it('refuses an oversized array before validating any item', () => {

@@ -7,7 +7,7 @@ import { ADMIN_NAV } from '@/lib/navigation';
 export const dynamicParams = false;
 
 // Sections that have their own pages now (static routes win over this one).
-const BUILT = new Set(['organizers','events']);
+const BUILT = new Set(['organizers', 'events']);
 
 export function generateStaticParams() {
   return ADMIN_NAV.slice(1)

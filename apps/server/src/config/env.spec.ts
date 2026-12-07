@@ -10,7 +10,10 @@ const valid = {
 
 describe('validateEnv', () => {
   it('accepts a complete config and applies defaults', () => {
-    const env = validateEnv({ ...valid, CORS_ORIGINS: 'http://localhost:3000, http://localhost:3002' });
+    const env = validateEnv({
+      ...valid,
+      CORS_ORIGINS: 'http://localhost:3000, http://localhost:3002',
+    });
     expect(env.PORT).toBe(3001);
     expect(env.NODE_ENV).toBe('development');
     expect(env.CORS_ORIGINS).toEqual(['http://localhost:3000', 'http://localhost:3002']);
@@ -62,8 +65,15 @@ describe('validateEnv', () => {
 
   it('defaults payments to the mock provider, refuses unknown ones, and refuses mock in production', () => {
     expect(validateEnv(valid).PAYMENT_PROVIDERS).toEqual(['mock']);
-    expect(() => validateEnv({ ...valid, PAYMENT_PROVIDERS: 'mock,paypal' })).toThrow('PAYMENT_PROVIDERS');
-    const prod = { ...valid, NODE_ENV: 'production', PORTAL_URL: 'https://p.lr', WEB_URL: 'https://w.lr' };
+    expect(() => validateEnv({ ...valid, PAYMENT_PROVIDERS: 'mock,paypal' })).toThrow(
+      'PAYMENT_PROVIDERS',
+    );
+    const prod = {
+      ...valid,
+      NODE_ENV: 'production',
+      PORTAL_URL: 'https://p.lr',
+      WEB_URL: 'https://w.lr',
+    };
     expect(() => validateEnv(prod)).toThrow('PAYMENT_PROVIDERS=mock');
   });
 });

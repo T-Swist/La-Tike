@@ -23,7 +23,10 @@ export default function AdminEventsPage() {
 
   return (
     <>
-      <PageHeader title="Events" description="Events waiting for review come first, oldest first." />
+      <PageHeader
+        title="Events"
+        description="Events waiting for review come first, oldest first."
+      />
       <StatusTabs tabs={TABS} value={status} onChange={setStatus} />
       {isFetching && !data ? (
         <Spinner label="Loading events" />
@@ -33,18 +36,26 @@ export default function AdminEventsPage() {
         </p>
       ) : !data?.items.length ? (
         <div className="rounded-card border border-border bg-card">
-          <EmptyState icon={<CalendarDays className="h-10 w-10" aria-hidden />} title="Nothing here" />
+          <EmptyState
+            icon={<CalendarDays className="h-10 w-10" aria-hidden />}
+            title="Nothing here"
+          />
         </div>
       ) : (
         <ul className="divide-y divide-border rounded-card border border-border bg-card">
           {data.items.map((e) => (
             <li key={e.id}>
-              <Link href={`/admin/events/${e.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-surface">
+              <Link
+                href={`/admin/events/${e.id}`}
+                className="flex items-center justify-between gap-3 p-4 hover:bg-surface"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{e.title}</p>
                   <p className="truncate text-sm text-foreground-muted">
                     {e.organizer.name} · {e.category.name} ·{' '}
-                    {e.sessions[0] ? formatDateTime(e.sessions[0].startsAt, 'Africa/Monrovia') : 'No dates'}
+                    {e.sessions[0]
+                      ? formatDateTime(e.sessions[0].startsAt, 'Africa/Monrovia')
+                      : 'No dates'}
                   </p>
                 </div>
                 <StatusBadge status={e.status} />

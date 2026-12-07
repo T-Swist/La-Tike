@@ -37,7 +37,10 @@ export interface PaymentProvider {
    * Checks a webhook's signature against the raw body and returns what was
    * paid, or null when the signature is wrong or the message isn't a payment.
    */
-  verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): PaymentNotice | null;
+  verifyWebhook(
+    rawBody: Buffer,
+    headers: Record<string, string | string[] | undefined>,
+  ): PaymentNotice | null;
 }
 
 /** Injection token for the list of enabled providers. */

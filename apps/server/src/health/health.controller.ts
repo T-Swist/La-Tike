@@ -14,7 +14,9 @@ export class HealthController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Database and Redis reachability, for load balancers and uptime checks' })
+  @ApiOperation({
+    summary: 'Database and Redis reachability, for load balancers and uptime checks',
+  })
   async check() {
     const [database, redis] = await Promise.all([
       this.prisma.$queryRaw`SELECT 1`.then(() => true).catch(() => false),
@@ -22,7 +24,9 @@ export class HealthController {
     ]);
     if (!database || !redis) {
       const down = [!database && 'database', !redis && 'cache'].filter(Boolean).join(' and ');
-      throw new ServiceUnavailableException(`The ${down} is not reachable right now. Please try again shortly.`);
+      throw new ServiceUnavailableException(
+        `The ${down} is not reachable right now. Please try again shortly.`,
+      );
     }
     return { status: 'ok', database: 'up', redis: 'up' };
   }

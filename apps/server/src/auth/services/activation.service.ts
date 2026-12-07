@@ -24,7 +24,11 @@ export class ActivationService {
   async issue(userId: string, ttlHours = ACTIVATION_TTL_HOURS): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     await this.prisma.activationToken.create({
-      data: { userId, tokenHash: hash(token), expiresAt: new Date(Date.now() + ttlHours * 3_600_000) },
+      data: {
+        userId,
+        tokenHash: hash(token),
+        expiresAt: new Date(Date.now() + ttlHours * 3_600_000),
+      },
     });
     return token;
   }
@@ -32,7 +36,8 @@ export class ActivationService {
   /** Sets the password and uses up the token. The invite arrived by email, so the email counts as verified. */
   async activate(token: string, password: string): Promise<void> {
     const row = await this.prisma.activationToken.findUnique({ where: { tokenHash: hash(token) } });
-    if (!row || row.usedAt || row.expiresAt <= new Date()) throw new BadRequestException(INVALID_LINK);
+    if (!row || row.usedAt || row.expiresAt <= new Date())
+      throw new BadRequestException(INVALID_LINK);
 
     const passwordHash = await hashPassword(password);
     await this.prisma.$transaction(async (tx) => {

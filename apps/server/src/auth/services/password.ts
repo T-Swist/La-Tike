@@ -9,7 +9,10 @@ export function hashPassword(password: string): Promise<string> {
 let dummyHash: Promise<string> | undefined;
 
 /** False for a missing hash, after spending the same time as a real check. */
-export async function verifyPassword(hash: string | null | undefined, password: string): Promise<boolean> {
+export async function verifyPassword(
+  hash: string | null | undefined,
+  password: string,
+): Promise<boolean> {
   if (!hash) {
     dummyHash ??= hashPassword('latike-timing-equaliser');
     await argon2.verify(await dummyHash, password).catch(() => false);

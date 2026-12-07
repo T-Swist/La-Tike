@@ -21,7 +21,11 @@ class Body {
   lines: Line[];
 }
 
-const pipe = new AppValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
+const pipe = new AppValidationPipe({
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
 
 async function errorOf(value: unknown) {
   try {
@@ -49,6 +53,8 @@ describe('AppValidationPipe', () => {
 
   it('passes a valid body through', async () => {
     const body = { email: 'a@b.co', name: 'Ama', lines: [{ quantity: 2 }] };
-    await expect(pipe.transform(body, { type: 'body', metatype: Body })).resolves.toMatchObject(body);
+    await expect(pipe.transform(body, { type: 'body', metatype: Body })).resolves.toMatchObject(
+      body,
+    );
   });
 });

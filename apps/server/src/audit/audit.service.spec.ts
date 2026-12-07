@@ -10,7 +10,12 @@ describe('AuditService.log', () => {
     const service = new AuditService({ auditLog: { create } } as unknown as PrismaService);
     await service.log({ userId: 'u1', action: 'USER_CREATED', entityType: 'User', entityId: 'u2' });
     expect(create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ userId: 'u1', action: 'USER_CREATED', entityType: 'User', entityId: 'u2' }),
+      data: expect.objectContaining({
+        userId: 'u1',
+        action: 'USER_CREATED',
+        entityType: 'User',
+        entityId: 'u2',
+      }),
     });
   });
 
@@ -20,7 +25,12 @@ describe('AuditService.log', () => {
     const service = new AuditService({ auditLog: { create } } as unknown as PrismaService);
 
     await expect(
-      service.log({ userId: 'u1', actorLabel: '+231770123456', action: 'USER_UPDATED', entityType: 'User' }),
+      service.log({
+        userId: 'u1',
+        actorLabel: '+231770123456',
+        action: 'USER_UPDATED',
+        entityType: 'User',
+      }),
     ).resolves.toBeUndefined();
 
     const message = logError.mock.calls[0]?.[0] as string;

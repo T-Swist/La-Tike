@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { EventStatus, Prisma } from '@prisma/client';
 import type {
   EventCreateInput,
@@ -25,12 +31,17 @@ const EDITABLE: readonly EventStatus[] = ['DRAFT', 'PUBLISHED', 'SALES_CLOSED'];
 
 function notEditable(status: EventStatus): ConflictException {
   if (status === 'PENDING_REVIEW') {
-    return new ConflictException('This event is waiting for review. Withdraw it from review to make changes.');
+    return new ConflictException(
+      'This event is waiting for review. Withdraw it from review to make changes.',
+    );
   }
-  return new ConflictException(`This event is ${status.toLowerCase().replace('_', ' ')} and can no longer be changed.`);
+  return new ConflictException(
+    `This event is ${status.toLowerCase().replace('_', ' ')} and can no longer be changed.`,
+  );
 }
 
-const toDate = (iso: string | null | undefined) => (iso ? new Date(iso) : iso === null ? null : undefined);
+const toDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso) : iso === null ? null : undefined;
 
 /**
  * Events, their dates (sessions) and ticket types. Organizer methods take the
@@ -60,7 +71,10 @@ export class EventsService {
   }
 
   async get(organizerId: string, id: string) {
-    const event = await this.prisma.event.findFirst({ where: { id, organizerId }, include: DETAIL });
+    const event = await this.prisma.event.findFirst({
+      where: { id, organizerId },
+      include: DETAIL,
+    });
     if (!event) throw new NotFoundException('This event no longer exists.');
     return event;
   }
@@ -86,12 +100,19 @@ export class EventsService {
   /** Trusted organizers publish straight away; everyone else goes to the admin review queue. */
   async submit(user: UserContext, organizerId: string, id: string) {
     const event = await this.get(organizerId, id);
-    if (event.status !== 'DRAFT') throw new ConflictException('Only a draft can be sent for review.');
+    if (event.status !== 'DRAFT')
+      throw new ConflictException('Only a draft can be sent for review.');
 
     const errors: FieldError[] = [];
-    if (!event.isOnline && !event.venueId) errors.push({ field: 'venueId', message: 'Choose a venue, or mark the event as online.' });
-    if (!event.sessions.some((s) => s.endsAt > new Date())) errors.push({ field: 'sessions', message: 'Add at least one date that hasn’t passed.' });
-    if (event.ticketTypes.length === 0) errors.push({ field: 'ticketTypes', message: 'Add at least one ticket type (it can be free).' });
+    if (!event.isOnline && !event.venueId)
+      errors.push({ field: 'venueId', message: 'Choose a venue, or mark the event as online.' });
+    if (!event.sessions.some((s) => s.endsAt > new Date()))
+      errors.push({ field: 'sessions', message: 'Add at least one date that hasn’t passed.' });
+    if (event.ticketTypes.length === 0)
+      errors.push({
+        field: 'ticketTypes',
+        message: 'Add at least one ticket type (it can be free).',
+      });
     if (errors.length > 0) {
       throw new BadRequestException({ message: 'This event isn’t ready to publish yet.', errors });
     }
@@ -104,13 +125,16 @@ export class EventsService {
         ? { status: 'PUBLISHED', submittedAt: now, publishedAt: now, reviewNote: null }
         : { status: 'PENDING_REVIEW', submittedAt: now, reviewNote: null },
     });
-    await this.log(user, publish ? 'EVENT_PUBLISHED' : 'EVENT_SUBMITTED', id, { trustedOrganizer: publish });
+    await this.log(user, publish ? 'EVENT_PUBLISHED' : 'EVENT_SUBMITTED', id, {
+      trustedOrganizer: publish,
+    });
     return this.get(organizerId, id);
   }
 
   async withdraw(organizerId: string, id: string) {
     const event = await this.get(organizerId, id);
-    if (event.status !== 'PENDING_REVIEW') throw new ConflictException('This event isn’t waiting for review.');
+    if (event.status !== 'PENDING_REVIEW')
+      throw new ConflictException('This event isn’t waiting for review.');
     await this.prisma.event.update({ where: { id }, data: { status: 'DRAFT' } });
     return this.get(organizerId, id);
   }
@@ -141,12 +165,22 @@ export class EventsService {
   async addSessions(organizerId: string, eventId: string, sessions: SessionInput[]) {
     await this.editable(organizerId, eventId);
     await this.prisma.eventSession.createMany({
-      data: sessions.map((s) => ({ eventId, startsAt: new Date(s.startsAt), endsAt: new Date(s.endsAt), label: s.label })),
+      data: sessions.map((s) => ({
+        eventId,
+        startsAt: new Date(s.startsAt),
+        endsAt: new Date(s.endsAt),
+        label: s.label,
+      })),
     });
     return this.get(organizerId, eventId);
   }
 
-  async updateSession(organizerId: string, eventId: string, sessionId: string, input: Partial<SessionInput>) {
+  async updateSession(
+    organizerId: string,
+    eventId: string,
+    sessionId: string,
+    input: Partial<SessionInput>,
+  ) {
     await this.editable(organizerId, eventId);
     const session = await this.prisma.eventSession.findFirst({ where: { id: sessionId, eventId } });
     if (!session) throw new NotFoundException('This date no longer exists.');
@@ -156,7 +190,10 @@ export class EventsService {
       const message = 'The end must be after the start.';
       throw new BadRequestException({ message, errors: [{ field: 'endsAt', message }] });
     }
-    await this.prisma.eventSession.update({ where: { id: sessionId }, data: { startsAt, endsAt, label: input.label } });
+    await this.prisma.eventSession.update({
+      where: { id: sessionId },
+      data: { startsAt, endsAt, label: input.label },
+    });
     return this.get(organizerId, eventId);
   }
 
@@ -168,7 +205,9 @@ export class EventsService {
     });
     if (!session) throw new NotFoundException('This date no longer exists.');
     if (session._count.ticketTypes > 0) {
-      throw new ConflictException('Some ticket types are only for this date. Remove or move them first.');
+      throw new ConflictException(
+        'Some ticket types are only for this date. Remove or move them first.',
+      );
     }
     await this.prisma.eventSession.delete({ where: { id: sessionId } });
     return this.get(organizerId, eventId);
@@ -190,11 +229,17 @@ export class EventsService {
     return this.get(organizerId, eventId);
   }
 
-  async updateTicketType(organizerId: string, eventId: string, ticketTypeId: string, input: Partial<TicketTypeInput>) {
+  async updateTicketType(
+    organizerId: string,
+    eventId: string,
+    ticketTypeId: string,
+    input: Partial<TicketTypeInput>,
+  ) {
     const event = await this.editable(organizerId, eventId);
     const current = event.ticketTypes.find((t) => t.id === ticketTypeId);
     if (!current) throw new NotFoundException('This ticket type no longer exists.');
-    if (input.sessionId !== undefined) this.checkSessions(event.sessions, [{ sessionId: input.sessionId }]);
+    if (input.sessionId !== undefined)
+      this.checkSessions(event.sessions, [{ sessionId: input.sessionId }]);
     const next = { ...current, ...input };
     if (next.maxPerOrder < next.minPerOrder) {
       const message = 'The most per order must be at least the fewest per order.';
@@ -202,7 +247,11 @@ export class EventsService {
     }
     await this.prisma.ticketType.update({
       where: { id: ticketTypeId },
-      data: { ...input, salesStartAt: toDate(input.salesStartAt), salesEndAt: toDate(input.salesEndAt) },
+      data: {
+        ...input,
+        salesStartAt: toDate(input.salesStartAt),
+        salesEndAt: toDate(input.salesEndAt),
+      },
     });
     return this.get(organizerId, eventId);
   }
@@ -234,7 +283,10 @@ export class EventsService {
       }),
       this.prisma.event.count({ where }),
     ]);
-    return { items, meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
+    return {
+      items,
+      meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+    };
   }
 
   async adminGet(id: string) {
@@ -245,11 +297,18 @@ export class EventsService {
 
   async approve(admin: UserContext, id: string, note: string | null) {
     const event = await this.adminGet(id);
-    if (event.status !== 'PENDING_REVIEW') throw new ConflictException('This event isn’t waiting for review.');
+    if (event.status !== 'PENDING_REVIEW')
+      throw new ConflictException('This event isn’t waiting for review.');
     const now = new Date();
     await this.prisma.event.update({
       where: { id },
-      data: { status: 'PUBLISHED', publishedAt: now, reviewedById: admin.userId, reviewedAt: now, reviewNote: note },
+      data: {
+        status: 'PUBLISHED',
+        publishedAt: now,
+        reviewedById: admin.userId,
+        reviewedAt: now,
+        reviewNote: note,
+      },
     });
     await this.log(admin, 'EVENT_PUBLISHED', id, { reviewed: true });
     return this.adminGet(id);
@@ -258,10 +317,16 @@ export class EventsService {
   /** Back to draft with the reason, so the organizer can fix it and submit again. */
   async reject(admin: UserContext, id: string, note: string) {
     const event = await this.adminGet(id);
-    if (event.status !== 'PENDING_REVIEW') throw new ConflictException('This event isn’t waiting for review.');
+    if (event.status !== 'PENDING_REVIEW')
+      throw new ConflictException('This event isn’t waiting for review.');
     await this.prisma.event.update({
       where: { id },
-      data: { status: 'DRAFT', reviewedById: admin.userId, reviewedAt: new Date(), reviewNote: note },
+      data: {
+        status: 'DRAFT',
+        reviewedById: admin.userId,
+        reviewedAt: new Date(),
+        reviewNote: note,
+      },
     });
     await this.log(admin, 'EVENT_REJECTED', id, { note });
     return this.adminGet(id);
@@ -276,18 +341,30 @@ export class EventsService {
   }
 
   /** The category must exist and the venue must be this organizer's. */
-  private async checkReferences(organizerId: string, input: { categoryId?: string; venueId?: string | null }) {
+  private async checkReferences(
+    organizerId: string,
+    input: { categoryId?: string; venueId?: string | null },
+  ) {
     const errors: FieldError[] = [];
-    if (input.categoryId && !(await this.prisma.category.findUnique({ where: { id: input.categoryId } }))) {
+    if (
+      input.categoryId &&
+      !(await this.prisma.category.findUnique({ where: { id: input.categoryId } }))
+    ) {
       errors.push({ field: 'categoryId', message: 'Choose a category from the list.' });
     }
-    if (input.venueId && !(await this.prisma.venue.findFirst({ where: { id: input.venueId, organizerId } }))) {
+    if (
+      input.venueId &&
+      !(await this.prisma.venue.findFirst({ where: { id: input.venueId, organizerId } }))
+    ) {
       errors.push({ field: 'venueId', message: 'Choose one of your venues.' });
     }
     if (errors.length > 0) throw new BadRequestException({ message: errors[0]!.message, errors });
   }
 
-  private checkSessions(sessions: Array<{ id: string }>, ticketTypes: Array<{ sessionId?: string | null }>) {
+  private checkSessions(
+    sessions: Array<{ id: string }>,
+    ticketTypes: Array<{ sessionId?: string | null }>,
+  ) {
     const ids = new Set(sessions.map((s) => s.id));
     if (ticketTypes.some((t) => t.sessionId && !ids.has(t.sessionId))) {
       const message = 'Choose one of this event’s dates, or "All dates".';
@@ -295,7 +372,24 @@ export class EventsService {
     }
   }
 
-  private log(user: UserContext, action: 'EVENT_SUBMITTED' | 'EVENT_PUBLISHED' | 'EVENT_REJECTED' | 'EVENT_CANCELLED' | 'EVENT_ARCHIVED', id: string, metadata: Prisma.InputJsonValue) {
-    return this.audit.log({ userId: user.userId, actorLabel: user.email, action, entityType: 'Event', entityId: id, metadata });
+  private log(
+    user: UserContext,
+    action:
+      | 'EVENT_SUBMITTED'
+      | 'EVENT_PUBLISHED'
+      | 'EVENT_REJECTED'
+      | 'EVENT_CANCELLED'
+      | 'EVENT_ARCHIVED',
+    id: string,
+    metadata: Prisma.InputJsonValue,
+  ) {
+    return this.audit.log({
+      userId: user.userId,
+      actorLabel: user.email,
+      action,
+      entityType: 'Event',
+      entityId: id,
+      metadata,
+    });
   }
 }

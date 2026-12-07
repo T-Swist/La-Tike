@@ -2,7 +2,9 @@ import { makeSlug } from './slug';
 
 describe('makeSlug', () => {
   it('makes a readable, url-safe slug with a 4-character suffix', () => {
-    expect(makeSlug('Afrobeats Night: Monrovia!')).toMatch(/^afrobeats-night-monrovia-[0-9a-z]{4}$/);
+    expect(makeSlug('Afrobeats Night: Monrovia!')).toMatch(
+      /^afrobeats-night-monrovia-[0-9a-z]{4}$/,
+    );
     expect(makeSlug('Café Ñoño')).toMatch(/^cafe-nono-[0-9a-z]{4}$/);
   });
 

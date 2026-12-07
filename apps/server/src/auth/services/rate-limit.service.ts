@@ -21,7 +21,10 @@ export class RateLimitService {
   constructor(@Inject(RedisService) private readonly redis: RedisService) {}
 
   async hit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-    const [count, ttl] = (await this.redis.client.eval(HIT, 1, key, windowSeconds)) as [number, number];
+    const [count, ttl] = (await this.redis.client.eval(HIT, 1, key, windowSeconds)) as [
+      number,
+      number,
+    ];
     return { allowed: count <= limit, count, retryAfterSeconds: Math.max(ttl, 1) };
   }
 
@@ -45,5 +48,8 @@ export class RateLimitService {
 }
 
 export function tooManyRequests(message: string): HttpException {
-  return new HttpException({ errorCode: ErrorCode.TOO_MANY_REQUESTS, message }, HttpStatus.TOO_MANY_REQUESTS);
+  return new HttpException(
+    { errorCode: ErrorCode.TOO_MANY_REQUESTS, message },
+    HttpStatus.TOO_MANY_REQUESTS,
+  );
 }

@@ -5,6 +5,6 @@ coverage
 pnpm-lock.yaml
 **/prisma/migrations
 apps/mobile
-server
-shared
-admin
+# Leading slash: only the old top-level folders, not apps/server or apps/portal/src/app/admin.
+/server
+/shared

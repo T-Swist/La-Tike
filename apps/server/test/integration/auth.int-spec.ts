@@ -50,7 +50,10 @@ function setCookies(res: Response): Record<string, { value: string; attrs: strin
     (raw ?? []).map((line) => {
       const [pair = '', ...attrs] = line.split('; ');
       const i = pair.indexOf('=');
-      return [pair.slice(0, i), { value: decodeURIComponent(pair.slice(i + 1)), attrs: attrs.join('; ') }];
+      return [
+        pair.slice(0, i),
+        { value: decodeURIComponent(pair.slice(i + 1)), attrs: attrs.join('; ') },
+      ];
     }),
   );
 }
@@ -90,12 +93,25 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
       const res = await login(WEB, user.email.toUpperCase()).expect(200);
 
       expect(res.body.data.tokens).toBeUndefined();
-      expect(res.body.data.user).toMatchObject({ id: user.id, role: 'ATTENDEE', organizerId: null });
+      expect(res.body.data.user).toMatchObject({
+        id: user.id,
+        role: 'ATTENDEE',
+        organizerId: null,
+      });
       const cookies = setCookies(res);
-      expect(Object.keys(cookies).sort()).toEqual(['att_access_token', 'att_refresh_token', 'att_sid']);
-      for (const c of Object.values(cookies)) expect(c.attrs).toMatch(/HttpOnly.*SameSite=Lax|SameSite=Lax.*HttpOnly/);
+      expect(Object.keys(cookies).sort()).toEqual([
+        'att_access_token',
+        'att_refresh_token',
+        'att_sid',
+      ]);
+      for (const c of Object.values(cookies))
+        expect(c.attrs).toMatch(/HttpOnly.*SameSite=Lax|SameSite=Lax.*HttpOnly/);
 
-      const me = await http().get('/api/v1/auth/me').set(WEB).set('Cookie', cookieHeader(cookies)).expect(200);
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set(WEB)
+        .set('Cookie', cookieHeader(cookies))
+        .expect(200);
       expect(me.body.data.user.memberships).toEqual([
         { role: 'ATTENDEE', organizerId: null, organizerName: null, modules: [], title: null },
       ]);
@@ -106,7 +122,11 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
       const res = await login(MOBILE, user.email).expect(200);
       expect(res.headers['set-cookie']).toBeUndefined();
       const { accessToken } = res.body.data.tokens;
-      await http().get('/api/v1/auth/me').set(MOBILE).set('Authorization', `Bearer ${accessToken}`).expect(200);
+      await http()
+        .get('/api/v1/auth/me')
+        .set(MOBILE)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
     });
 
     it('answers a wrong password and an unknown email the same way', async () => {
@@ -145,7 +165,9 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
     });
 
     it('signs organizer staff into the portal in their organizer, with unprefixed cookies', async () => {
-      const user = await createMember(prisma, [{ role: 'ORGANIZER_STAFF', organizerId: 'org-1', modules: ['CHECK_IN'] }]);
+      const user = await createMember(prisma, [
+        { role: 'ORGANIZER_STAFF', organizerId: 'org-1', modules: ['CHECK_IN'] },
+      ]);
       const res = await login(PORTAL, user.email).expect(200);
       expect(res.body.data.user).toMatchObject({ role: 'ORGANIZER_STAFF', organizerId: 'org-1' });
       expect(Object.keys(setCookies(res)).sort()).toEqual(['access_token', 'refresh_token', 'sid']);
@@ -154,7 +176,10 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
     it('gives staff the attendee role when they sign in to web', async () => {
       const user = await createMember(prisma, [{ role: 'ORGANIZER_OWNER', organizerId: 'org-1' }]);
       await login(WEB, user.email).expect(200);
-      const roles = await prisma.membership.findMany({ where: { userId: user.id }, select: { role: true } });
+      const roles = await prisma.membership.findMany({
+        where: { userId: user.id },
+        select: { role: true },
+      });
       expect(roles.map((r) => r.role).sort()).toEqual(['ATTENDEE', 'ORGANIZER_OWNER']);
     });
   });
@@ -170,8 +195,16 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
 
     it('logout ends the session at once: the old access token stops working', async () => {
       const { cookies } = await webSession();
-      await http().post('/api/v1/auth/logout').set(WEB).set('Cookie', cookieHeader(cookies)).expect(200);
-      const me = await http().get('/api/v1/auth/me').set(WEB).set('Cookie', cookieHeader(cookies)).expect(401);
+      await http()
+        .post('/api/v1/auth/logout')
+        .set(WEB)
+        .set('Cookie', cookieHeader(cookies))
+        .expect(200);
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set(WEB)
+        .set('Cookie', cookieHeader(cookies))
+        .expect(401);
       expect(me.body.message).toBe('Your session has ended. Please sign in again.');
     });
 
@@ -194,7 +227,11 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
       const first = { ...cookies, ...setCookies(await refresh(cookies).expect(200)) };
       await refresh(first).expect(200);
       await refresh(cookies).expect(401); // the original token: neither current nor previous
-      const me = await http().get('/api/v1/auth/me').set(WEB).set('Cookie', cookieHeader(first)).expect(401);
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set(WEB)
+        .set('Cookie', cookieHeader(first))
+        .expect(401);
       expect(me.body.errorCode).toBe('UNAUTHORIZED');
     });
 
@@ -213,8 +250,16 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
       const user = await createMember(prisma, []);
       const phone = (await login(MOBILE, user.email).expect(200)).body.data.tokens;
       const browser = setCookies(await login(WEB, user.email).expect(200));
-      await http().post('/api/v1/auth/logout-all').set(WEB).set('Cookie', cookieHeader(browser)).expect(200);
-      await http().get('/api/v1/auth/me').set(MOBILE).set('Authorization', `Bearer ${phone.accessToken}`).expect(401);
+      await http()
+        .post('/api/v1/auth/logout-all')
+        .set(WEB)
+        .set('Cookie', cookieHeader(browser))
+        .expect(200);
+      await http()
+        .get('/api/v1/auth/me')
+        .set(MOBILE)
+        .set('Authorization', `Bearer ${phone.accessToken}`)
+        .expect(401);
     });
   });
 
@@ -223,7 +268,10 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
     const requestCode = (headers = WEB) =>
       http().post('/api/v1/auth/otp/request').set(headers).send({ phone: '0770 555 123' });
     const verify = (body: Record<string, string>, headers = WEB) =>
-      http().post('/api/v1/auth/otp/verify').set(headers).send({ phone: '0770555123', ...body });
+      http()
+        .post('/api/v1/auth/otp/verify')
+        .set(headers)
+        .send({ phone: '0770555123', ...body });
 
     it('creates an account on first use, asking for the name without using up the code', async () => {
       await requestCode().expect(200);
@@ -231,10 +279,18 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
 
       const ask = await verify({ code }).expect(400);
       expect(ask.body.errorCode).toBe('VALIDATION_ERROR');
-      expect(ask.body.errors.map((e: { field: string }) => e.field)).toEqual(['firstName', 'lastName']);
+      expect(ask.body.errors.map((e: { field: string }) => e.field)).toEqual([
+        'firstName',
+        'lastName',
+      ]);
 
       const res = await verify({ code, firstName: 'Musu', lastName: 'Kollie' }).expect(200);
-      expect(res.body.data.user).toMatchObject({ phone, firstName: 'Musu', role: 'ATTENDEE', email: null });
+      expect(res.body.data.user).toMatchObject({
+        phone,
+        firstName: 'Musu',
+        role: 'ATTENDEE',
+        email: null,
+      });
       expect(Object.keys(setCookies(res))).toContain('att_access_token');
 
       const again = await verify({ code }).expect(400);
@@ -271,14 +327,23 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
     });
 
     it('refuses a number that is not a phone number', async () => {
-      const res = await http().post('/api/v1/auth/otp/request').set(WEB).send({ phone: '12345' }).expect(400);
+      const res = await http()
+        .post('/api/v1/auth/otp/request')
+        .set(WEB)
+        .send({ phone: '12345' })
+        .expect(400);
       expect(res.body.errors[0].field).toBe('phone');
     });
   });
 
   describe('sign-up and activation', () => {
     it('registers an attendee with email and signs them in', async () => {
-      const body = { email: 'Fatu@Test.Latike', password: 'long enough pw', firstName: 'Fatu', lastName: 'Doe' };
+      const body = {
+        email: 'Fatu@Test.Latike',
+        password: 'long enough pw',
+        firstName: 'Fatu',
+        lastName: 'Doe',
+      };
       const res = await http().post('/api/v1/auth/register').set(WEB).send(body).expect(201);
       expect(res.body.data.user).toMatchObject({ email: 'fatu@test.latike', role: 'ATTENDEE' });
 
@@ -302,30 +367,50 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
     it('activation sets the password once; the link then stops working', async () => {
       const invited = await createUser(prisma);
       await ensureOrganizer(prisma, 'org-1', invited.id);
-      await prisma.membership.create({ data: { userId: invited.id, role: 'ORGANIZER_STAFF', organizerId: 'org-1' } });
+      await prisma.membership.create({
+        data: { userId: invited.id, role: 'ORGANIZER_STAFF', organizerId: 'org-1' },
+      });
       const token = await app.get(ActivationService).issue(invited.id);
 
-      await http().post('/api/v1/auth/activate').set(PORTAL).send({ token, password: 'my new password' }).expect(200);
+      await http()
+        .post('/api/v1/auth/activate')
+        .set(PORTAL)
+        .send({ token, password: 'my new password' })
+        .expect(200);
       await login(PORTAL, invited.email!, 'my new password').expect(200);
-      await http().post('/api/v1/auth/activate').set(PORTAL).send({ token, password: 'another password' }).expect(400);
+      await http()
+        .post('/api/v1/auth/activate')
+        .set(PORTAL)
+        .send({ token, password: 'another password' })
+        .expect(400);
     });
 
     it('refuses an expired activation link', async () => {
       const invited = await createUser(prisma);
       const token = await app.get(ActivationService).issue(invited.id, -1);
-      await http().post('/api/v1/auth/activate').set(PORTAL).send({ token, password: 'my new password' }).expect(400);
+      await http()
+        .post('/api/v1/auth/activate')
+        .set(PORTAL)
+        .send({ token, password: 'my new password' })
+        .expect(400);
     });
   });
 
   describe('organizer staff modules (through the real guards)', () => {
     async function portalCookies(memberships: Parameters<typeof createMember>[1]) {
       const user = await createMember(prisma, memberships);
-      return { user, cookie: cookieHeader(setCookies(await login(PORTAL, user.email).expect(200))) };
+      return {
+        user,
+        cookie: cookieHeader(setCookies(await login(PORTAL, user.email).expect(200))),
+      };
     }
-    const get = (path: string, cookie: string) => http().get(`/api/v1/test-organizer/${path}`).set(PORTAL).set('Cookie', cookie);
+    const get = (path: string, cookie: string) =>
+      http().get(`/api/v1/test-organizer/${path}`).set(PORTAL).set('Cookie', cookie);
 
     it('lets staff use their module and base reads, and names the module they lack', async () => {
-      const { cookie } = await portalCookies([{ role: 'ORGANIZER_STAFF', organizerId: 'org-1', modules: ['CHECK_IN'] }]);
+      const { cookie } = await portalCookies([
+        { role: 'ORGANIZER_STAFF', organizerId: 'org-1', modules: ['CHECK_IN'] },
+      ]);
       await get('events', cookie).expect(200);
       const refused = await get('tickets', cookie).expect(403);
       expect(refused.body.message).toContain('Tickets and pricing');
@@ -374,18 +459,28 @@ describe('Phase 2 auth and access (real Postgres + Redis)', () => {
 
     it('refuses a cookie-signed request with no origin at all', async () => {
       const cookie = await webCookie();
-      await http().post('/api/v1/auth/logout').set({ 'x-app-context': 'web' }).set('Cookie', cookie).expect(403);
+      await http()
+        .post('/api/v1/auth/logout')
+        .set({ 'x-app-context': 'web' })
+        .set('Cookie', cookie)
+        .expect(403);
     });
 
     it('allows a Bearer request with no origin (mobile, scanner)', async () => {
       const user = await createMember(prisma, []);
       const { accessToken } = (await login(MOBILE, user.email).expect(200)).body.data.tokens;
-      await http().post('/api/v1/auth/logout').set(MOBILE).set('Authorization', `Bearer ${accessToken}`).expect(200);
+      await http()
+        .post('/api/v1/auth/logout')
+        .set(MOBILE)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
     });
 
     it('refuses sign-in posted from another site', async () => {
       const user = await createMember(prisma, []);
-      await login({ 'x-app-context': 'web', origin: 'https://evil.example' }, user.email).expect(403);
+      await login({ 'x-app-context': 'web', origin: 'https://evil.example' }, user.email).expect(
+        403,
+      );
     });
   });
 });

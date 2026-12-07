@@ -23,7 +23,10 @@ export default function AdminOrganizersPage() {
 
   return (
     <>
-      <PageHeader title="Organizers" description="Applications to sell on La-Tike, and organizers already approved." />
+      <PageHeader
+        title="Organizers"
+        description="Applications to sell on La-Tike, and organizers already approved."
+      />
       <StatusTabs tabs={TABS} value={status} onChange={setStatus} />
       {isFetching && !data ? (
         <Spinner label="Loading organizers" />
@@ -36,14 +39,19 @@ export default function AdminOrganizersPage() {
           <EmptyState
             icon={<Building2 className="h-10 w-10" aria-hidden />}
             title={status === 'PENDING' ? 'No applications waiting' : 'Nothing here'}
-            description={status === 'PENDING' ? 'New applications show up here, oldest first.' : undefined}
+            description={
+              status === 'PENDING' ? 'New applications show up here, oldest first.' : undefined
+            }
           />
         </div>
       ) : (
         <ul className="divide-y divide-border rounded-card border border-border bg-card">
           {data.items.map((o) => (
             <li key={o.id}>
-              <Link href={`/admin/organizers/${o.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-surface">
+              <Link
+                href={`/admin/organizers/${o.id}`}
+                className="flex items-center justify-between gap-3 p-4 hover:bg-surface"
+              >
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{o.name}</p>
                   <p className="truncate text-sm text-foreground-muted">

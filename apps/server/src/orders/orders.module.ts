@@ -7,7 +7,11 @@ import { PAYMENT_PROVIDERS, type PaymentProvider } from '../payments/payment-pro
 import { CheckoutService } from './checkout.service';
 import { OrderJobs } from './order-jobs';
 import { OrderNotifier } from './order-notifier';
-import { BookingController, OrganizerOrdersController, PaymentWebhooksController } from './orders.controller';
+import {
+  BookingController,
+  OrganizerOrdersController,
+  PaymentWebhooksController,
+} from './orders.controller';
 import { OrdersService } from './orders.service';
 import { TicketTokens } from './ticket-tokens';
 
@@ -25,7 +29,10 @@ import { TicketTokens } from './ticket-tokens';
       // Only the providers named in PAYMENT_PROVIDERS can be used (D3, D12).
       provide: PAYMENT_PROVIDERS,
       inject: [ConfigService, MockPaymentProvider],
-      useFactory: (config: ConfigService<Env, true>, mock: MockPaymentProvider): PaymentProvider[] => {
+      useFactory: (
+        config: ConfigService<Env, true>,
+        mock: MockPaymentProvider,
+      ): PaymentProvider[] => {
         const enabled = new Set(config.get('PAYMENT_PROVIDERS', { infer: true }));
         return [mock].filter((p) => enabled.has(p.id as never));
       },

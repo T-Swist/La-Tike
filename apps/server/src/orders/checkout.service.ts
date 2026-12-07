@@ -19,7 +19,11 @@ import { formatMoney, generateTicketCode } from '@latike/utils';
 import { AuditService } from '../audit/audit.service';
 import type { UserContext } from '../common/interfaces/user-context';
 import { PrismaService } from '../prisma/prisma.service';
-import { PAYMENT_PROVIDERS, type PaymentNotice, type PaymentProvider } from '../payments/payment-provider';
+import {
+  PAYMENT_PROVIDERS,
+  type PaymentNotice,
+  type PaymentProvider,
+} from '../payments/payment-provider';
 import { lockTicketTypes, remainingOnDate } from './availability';
 import { OrderNotifier } from './order-notifier';
 import { OrdersService } from './orders.service';
@@ -32,7 +36,8 @@ export const APPROVAL_PAYMENT_HOLD_MS = 24 * 60 * 60_000;
 type Tx = Prisma.TransactionClient;
 type OrderWithItems = Order & { items: OrderItem[] };
 
-const conflict = (errorCode: ErrorCode, message: string) => new ConflictException({ errorCode, message });
+const conflict = (errorCode: ErrorCode, message: string) =>
+  new ConflictException({ errorCode, message });
 const badRequest = (message: string, field?: string) =>
   new BadRequestException(field ? { message, errors: [{ field, message }] } : message);
 
@@ -62,8 +67,15 @@ export class CheckoutService {
    * → confirmed, cash later; paid → held for 10 minutes while the buyer pays.
    * A retry with the same Idempotency-Key returns the same order.
    */
-  async checkout(user: UserContext, input: CheckoutInput, idempotencyKey?: string): Promise<OrderDetail> {
-    if (idempotencyKey !== undefined && (idempotencyKey.length < 8 || idempotencyKey.length > 100)) {
+  async checkout(
+    user: UserContext,
+    input: CheckoutInput,
+    idempotencyKey?: string,
+  ): Promise<OrderDetail> {
+    if (
+      idempotencyKey !== undefined &&
+      (idempotencyKey.length < 8 || idempotencyKey.length > 100)
+    ) {
       throw badRequest('The Idempotency-Key header must be 8 to 100 characters.');
     }
     if (idempotencyKey) {
@@ -79,8 +91,15 @@ export class CheckoutService {
     for (let attempt = 0; ; attempt += 1) {
       try {
         const order = await this.prisma.$transaction(async (tx) => {
-          await lockTicketTypes(tx, plan.items.map((i) => i.ticketType.id));
-          const remaining = await remainingOnDate(tx, plan.sessionId, plan.items.map((i) => i.ticketType.id));
+          await lockTicketTypes(
+            tx,
+            plan.items.map((i) => i.ticketType.id),
+          );
+          const remaining = await remainingOnDate(
+            tx,
+            plan.sessionId,
+            plan.items.map((i) => i.ticketType.id),
+          );
           for (const { ticketType, quantity } of plan.items) {
             const left = remaining.get(ticketType.id) ?? 0;
             if (quantity > left) {
@@ -102,7 +121,8 @@ export class CheckoutService {
               paymentState: plan.paymentState,
               totalMinor: plan.totalMinor,
               currency: plan.currency,
-              holdExpiresAt: plan.status === 'PENDING_PAYMENT' ? new Date(Date.now() + PAYMENT_HOLD_MS) : null,
+              holdExpiresAt:
+                plan.status === 'PENDING_PAYMENT' ? new Date(Date.now() + PAYMENT_HOLD_MS) : null,
               confirmedAt: plan.status === 'CONFIRMED' ? new Date() : null,
               idempotencyKey,
               items: {
@@ -140,15 +160,27 @@ export class CheckoutService {
     const provider = this.providers.find((p) => p.id === providerId);
     if (!provider) throw badRequest('That payment method isn’t available.', 'provider');
 
-    const order = await this.prisma.order.findFirst({ where: { id: orderId, userId: user.userId } });
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, userId: user.userId },
+    });
     if (!order) throw new NotFoundException('We couldn’t find that booking.');
-    if (order.status === 'CONFIRMED') throw conflict(ErrorCode.CONFLICT, 'This booking is already paid.');
+    if (order.status === 'CONFIRMED')
+      throw conflict(ErrorCode.CONFLICT, 'This booking is already paid.');
     if (order.status !== 'PENDING_PAYMENT') {
-      throw conflict(ErrorCode.HOLD_EXPIRED, 'This booking can no longer be paid. Start a new booking.');
+      throw conflict(
+        ErrorCode.HOLD_EXPIRED,
+        'This booking can no longer be paid. Start a new booking.',
+      );
     }
     if (!order.holdExpiresAt || order.holdExpiresAt <= new Date()) {
-      await this.prisma.order.updateMany({ where: { id: order.id, status: 'PENDING_PAYMENT' }, data: { status: 'EXPIRED' } });
-      throw conflict(ErrorCode.HOLD_EXPIRED, 'Your hold on these tickets ran out. Start again to book.');
+      await this.prisma.order.updateMany({
+        where: { id: order.id, status: 'PENDING_PAYMENT' },
+        data: { status: 'EXPIRED' },
+      });
+      throw conflict(
+        ErrorCode.HOLD_EXPIRED,
+        'Your hold on these tickets ran out. Start again to book.',
+      );
     }
 
     const charge = await provider.createCharge({
@@ -158,14 +190,22 @@ export class CheckoutService {
       currency: order.currency,
     });
     if (charge.status === 'pending') {
-      return { status: 'pending', instructions: charge.instructions, order: await this.orders.myOrder(user.userId, order.id) };
+      return {
+        status: 'pending',
+        instructions: charge.instructions,
+        order: await this.orders.myOrder(user.userId, order.id),
+      };
     }
     await this.applyPayment(provider.id, { orderId: order.id, ...charge }, null);
     return { status: 'paid', order: await this.orders.myOrder(user.userId, order.id) };
   }
 
   /** A provider's webhook: verified by the provider, applied once however often it is sent. */
-  async webhook(providerId: string, rawBody: Buffer | undefined, headers: Record<string, string | string[] | undefined>) {
+  async webhook(
+    providerId: string,
+    rawBody: Buffer | undefined,
+    headers: Record<string, string | string[] | undefined>,
+  ) {
     const provider = this.providers.find((p) => p.id === providerId);
     if (!provider || !rawBody) throw new NotFoundException();
     const notice = provider.verifyWebhook(rawBody, headers);
@@ -178,14 +218,25 @@ export class CheckoutService {
   }
 
   /** Staff record cash taken at the door or the box office, with the paper receipt's number. */
-  async recordCash(actor: UserContext, organizerId: string, orderId: string, input: RecordPaymentInput) {
-    const order = await this.prisma.order.findFirst({ where: { id: orderId, event: { organizerId } } });
+  async recordCash(
+    actor: UserContext,
+    organizerId: string,
+    orderId: string,
+    input: RecordPaymentInput,
+  ) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, event: { organizerId } },
+    });
     if (!order) throw new NotFoundException('We couldn’t find that order.');
     const payable =
-      (order.status === 'CONFIRMED' && order.paymentState === 'PAY_AT_DOOR') || order.status === 'PENDING_PAYMENT';
+      (order.status === 'CONFIRMED' && order.paymentState === 'PAY_AT_DOOR') ||
+      order.status === 'PENDING_PAYMENT';
     if (!payable) throw conflict(ErrorCode.CONFLICT, 'This order has nothing left to pay.');
     if (input.amountMinor !== order.totalMinor) {
-      throw badRequest(`The order total is ${formatMoney(order.totalMinor, order.currency)}.`, 'amountMinor');
+      throw badRequest(
+        `The order total is ${formatMoney(order.totalMinor, order.currency)}.`,
+        'amountMinor',
+      );
     }
     const outcome = await this.applyPayment(
       'manual',
@@ -213,19 +264,37 @@ export class CheckoutService {
       } else {
         await tx.order.update({
           where: { id: order.id },
-          data: { status: 'PENDING_PAYMENT', holdExpiresAt: new Date(Date.now() + APPROVAL_PAYMENT_HOLD_MS) },
+          data: {
+            status: 'PENDING_PAYMENT',
+            holdExpiresAt: new Date(Date.now() + APPROVAL_PAYMENT_HOLD_MS),
+          },
         });
       }
     });
-    await this.audit.log({ userId: actor.userId, actorLabel: actor.email, action: 'ORDER_APPROVED', entityType: 'Order', entityId: order.id });
+    await this.audit.log({
+      userId: actor.userId,
+      actorLabel: actor.email,
+      action: 'ORDER_APPROVED',
+      entityType: 'Order',
+      entityId: order.id,
+    });
     await this.notifier.send(order.id, order.totalMinor === 0 ? 'confirmed' : 'approved');
     return this.orders.organizerOrder(organizerId, order.id);
   }
 
   async reject(actor: UserContext, organizerId: string, orderId: string) {
     const order = await this.pendingApproval(organizerId, orderId);
-    await this.prisma.order.update({ where: { id: order.id }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
-    await this.audit.log({ userId: actor.userId, actorLabel: actor.email, action: 'ORDER_REJECTED', entityType: 'Order', entityId: order.id });
+    await this.prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'CANCELLED', cancelledAt: new Date() },
+    });
+    await this.audit.log({
+      userId: actor.userId,
+      actorLabel: actor.email,
+      action: 'ORDER_REJECTED',
+      entityType: 'Order',
+      entityId: order.id,
+    });
     await this.notifier.send(order.id, 'rejected');
     return this.orders.organizerOrder(organizerId, order.id);
   }
@@ -233,12 +302,19 @@ export class CheckoutService {
   /** The buyer gives up a booking that isn't confirmed yet; its tickets go back on sale. */
   async cancel(user: UserContext, orderId: string): Promise<OrderDetail> {
     const updated = await this.prisma.order.updateMany({
-      where: { id: orderId, userId: user.userId, status: { in: ['PENDING_PAYMENT', 'PENDING_APPROVAL'] } },
+      where: {
+        id: orderId,
+        userId: user.userId,
+        status: { in: ['PENDING_PAYMENT', 'PENDING_APPROVAL'] },
+      },
       data: { status: 'CANCELLED', cancelledAt: new Date() },
     });
     if (updated.count === 0) {
       await this.orders.myOrder(user.userId, orderId); // 404 when it isn't theirs
-      throw conflict(ErrorCode.CONFLICT, 'Only bookings that aren’t confirmed yet can be cancelled here.');
+      throw conflict(
+        ErrorCode.CONFLICT,
+        'Only bookings that aren’t confirmed yet can be cancelled here.',
+      );
     }
     return this.orders.myOrder(user.userId, orderId);
   }
@@ -257,14 +333,21 @@ export class CheckoutService {
     recordedBy: { userId: string; label: string | null; receiptNumber: string } | null,
   ): Promise<'applied' | 'duplicate' | 'mismatch' | 'refund' | 'unknown-order'> {
     const result = await this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "orders" WHERE "id" = ${notice.orderId} FOR UPDATE`;
+      const locked = await tx.$queryRaw<
+        Array<{ id: string }>
+      >`SELECT "id" FROM "orders" WHERE "id" = ${notice.orderId} FOR UPDATE`;
       if (locked.length === 0) return 'unknown-order' as const;
       const seen = await tx.payment.findUnique({
-        where: { provider_providerReference: { provider, providerReference: notice.providerReference } },
+        where: {
+          provider_providerReference: { provider, providerReference: notice.providerReference },
+        },
       });
       if (seen) return 'duplicate' as const;
 
-      const order = await tx.order.findUniqueOrThrow({ where: { id: notice.orderId }, include: { items: true } });
+      const order = await tx.order.findUniqueOrThrow({
+        where: { id: notice.orderId },
+        include: { items: true },
+      });
       await tx.payment.create({
         data: {
           orderId: order.id,
@@ -289,13 +372,17 @@ export class CheckoutService {
         await tx.order.update({ where: { id: order.id }, data: { needsRefund: true } }); // paid twice
         return 'refund' as const;
       }
-      const holdValid = order.status === 'PENDING_PAYMENT' && !!order.holdExpiresAt && order.holdExpiresAt > new Date();
+      const holdValid =
+        order.status === 'PENDING_PAYMENT' &&
+        !!order.holdExpiresAt &&
+        order.holdExpiresAt > new Date();
       if (!holdValid) {
         const late = order.status === 'PENDING_PAYMENT' || order.status === 'EXPIRED';
         const ids = order.items.map((i) => i.ticketTypeId);
         await lockTicketTypes(tx, ids);
         const remaining = await remainingOnDate(tx, order.sessionId, ids);
-        const fits = late && order.items.every((i) => i.quantity <= (remaining.get(i.ticketTypeId) ?? 0));
+        const fits =
+          late && order.items.every((i) => i.quantity <= (remaining.get(i.ticketTypeId) ?? 0));
         if (!fits) {
           await tx.order.update({ where: { id: order.id }, data: { needsRefund: true } });
           return 'refund' as const;
@@ -305,7 +392,8 @@ export class CheckoutService {
       return 'applied' as const;
     });
 
-    if (result === 'unknown-order') this.logger.warn(`Payment ${provider} for unknown order ${notice.orderId}`);
+    if (result === 'unknown-order')
+      this.logger.warn(`Payment ${provider} for unknown order ${notice.orderId}`);
     if (result === 'mismatch' || result === 'refund' || result === 'applied') {
       await this.audit.log({
         userId: recordedBy?.userId ?? null,
@@ -313,16 +401,28 @@ export class CheckoutService {
         action: result === 'mismatch' ? 'PAYMENT_MISMATCH' : 'PAYMENT_RECORDED',
         entityType: 'Order',
         entityId: notice.orderId,
-        metadata: { provider, amountMinor: notice.amountMinor, currency: notice.currency, outcome: result },
+        metadata: {
+          provider,
+          amountMinor: notice.amountMinor,
+          currency: notice.currency,
+          outcome: result,
+        },
       });
     }
-    if (result === 'mismatch') this.logger.warn(`Payment amount mismatch on order ${notice.orderId}; held for an admin`);
-    if (result === 'refund') this.logger.warn(`Order ${notice.orderId} flagged for refund (late or repeated payment)`);
+    if (result === 'mismatch')
+      this.logger.warn(`Payment amount mismatch on order ${notice.orderId}; held for an admin`);
+    if (result === 'refund')
+      this.logger.warn(`Order ${notice.orderId} flagged for refund (late or repeated payment)`);
     if (result === 'applied') await this.notifier.send(notice.orderId, 'confirmed');
     return result;
   }
 
-  private async confirm(tx: Tx, order: OrderWithItems, paymentState: PaymentState, holderName: string) {
+  private async confirm(
+    tx: Tx,
+    order: OrderWithItems,
+    paymentState: PaymentState,
+    holderName: string,
+  ) {
     if (order.status === 'CONFIRMED') return;
     await tx.order.update({
       where: { id: order.id },
@@ -352,7 +452,10 @@ export class CheckoutService {
   }
 
   private async holderName(userId: string, db: Pick<Tx, 'user'> = this.prisma): Promise<string> {
-    const u = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { firstName: true, lastName: true } });
+    const u = await db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { firstName: true, lastName: true },
+    });
     return `${u.firstName} ${u.lastName}`.trim();
   }
 
@@ -362,7 +465,8 @@ export class CheckoutService {
       include: { items: true },
     });
     if (!order) throw new NotFoundException('We couldn’t find that order.');
-    if (order.status !== 'PENDING_APPROVAL') throw conflict(ErrorCode.CONFLICT, 'This order isn’t waiting for approval.');
+    if (order.status !== 'PENDING_APPROVAL')
+      throw conflict(ErrorCode.CONFLICT, 'This order isn’t waiting for approval.');
     return order;
   }
 
@@ -370,30 +474,53 @@ export class CheckoutService {
   private async plan(input: CheckoutInput) {
     const session = await this.prisma.eventSession.findUnique({
       where: { id: input.sessionId },
-      include: { event: { include: { organizer: { select: { status: true } }, ticketTypes: true } } },
+      include: {
+        event: { include: { organizer: { select: { status: true } }, ticketTypes: true } },
+      },
     });
     const event = session?.event;
-    if (!session || !event || !['PUBLISHED', 'SALES_CLOSED'].includes(event.status) || event.organizer.status !== 'APPROVED') {
+    if (
+      !session ||
+      !event ||
+      !['PUBLISHED', 'SALES_CLOSED'].includes(event.status) ||
+      event.organizer.status !== 'APPROVED'
+    ) {
       throw new NotFoundException('This date isn’t available to book.');
     }
-    if (event.status === 'SALES_CLOSED') throw conflict(ErrorCode.SALES_CLOSED, 'Sales for this event have closed.');
+    if (event.status === 'SALES_CLOSED')
+      throw conflict(ErrorCode.SALES_CLOSED, 'Sales for this event have closed.');
     const now = new Date();
-    if (session.endsAt <= now) throw conflict(ErrorCode.EVENT_ENDED, 'This date has already passed.');
+    if (session.endsAt <= now)
+      throw conflict(ErrorCode.EVENT_ENDED, 'This date has already passed.');
 
     const quantities = new Map<string, number>();
-    for (const item of input.items) quantities.set(item.ticketTypeId, (quantities.get(item.ticketTypeId) ?? 0) + item.quantity);
+    for (const item of input.items)
+      quantities.set(item.ticketTypeId, (quantities.get(item.ticketTypeId) ?? 0) + item.quantity);
     const totalTickets = [...quantities.values()].reduce((a, b) => a + b, 0);
     if (totalTickets > MAX_TICKETS_PER_ORDER) {
-      throw conflict(ErrorCode.ORDER_LIMIT_EXCEEDED, `You can book at most ${MAX_TICKETS_PER_ORDER} tickets at once.`);
+      throw conflict(
+        ErrorCode.ORDER_LIMIT_EXCEEDED,
+        `You can book at most ${MAX_TICKETS_PER_ORDER} tickets at once.`,
+      );
     }
 
     const items = [...quantities].map(([ticketTypeId, quantity]) => {
       const ticketType = event.ticketTypes.find((t) => t.id === ticketTypeId);
-      if (!ticketType || ticketType.isHidden || (ticketType.sessionId && ticketType.sessionId !== session.id)) {
-        throw badRequest('One of those tickets isn’t available for this date. Refresh the page and try again.', 'items');
+      if (
+        !ticketType ||
+        ticketType.isHidden ||
+        (ticketType.sessionId && ticketType.sessionId !== session.id)
+      ) {
+        throw badRequest(
+          'One of those tickets isn’t available for this date. Refresh the page and try again.',
+          'items',
+        );
       }
       if (ticketType.salesStartAt && ticketType.salesStartAt > now) {
-        throw conflict(ErrorCode.SALES_NOT_OPEN, `Sales for ${ticketType.name} haven’t opened yet.`);
+        throw conflict(
+          ErrorCode.SALES_NOT_OPEN,
+          `Sales for ${ticketType.name} haven’t opened yet.`,
+        );
       }
       if (ticketType.salesEndAt && ticketType.salesEndAt <= now) {
         throw conflict(ErrorCode.SALES_CLOSED, `Sales for ${ticketType.name} have closed.`);
@@ -410,7 +537,10 @@ export class CheckoutService {
     const totalMinor = items.reduce((sum, i) => sum + i.ticketType.priceMinor * i.quantity, 0);
     const needsApproval = items.some((i) => i.ticketType.requiresApproval);
     if (input.payAtDoor && totalMinor > 0 && !event.allowPayAtDoor) {
-      throw badRequest('This organizer doesn’t take payment at the door. Pay now to book.', 'payAtDoor');
+      throw badRequest(
+        'This organizer doesn’t take payment at the door. Pay now to book.',
+        'payAtDoor',
+      );
     }
 
     let status: 'CONFIRMED' | 'PENDING_APPROVAL' | 'PENDING_PAYMENT';
@@ -428,6 +558,14 @@ export class CheckoutService {
       status = 'PENDING_PAYMENT';
       paymentState = 'UNPAID';
     }
-    return { eventId: event.id, sessionId: session.id, currency: event.currency, items, totalMinor, status, paymentState };
+    return {
+      eventId: event.id,
+      sessionId: session.id,
+      currency: event.currency,
+      items,
+      totalMinor,
+      status,
+      paymentState,
+    };
   }
 }

@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
@@ -27,7 +38,9 @@ import { TeamService } from './team.service';
 const { SUPER_ADMIN, PLATFORM_ADMIN, SUPPORT, ORGANIZER_OWNER, ORGANIZER_STAFF } = PlatformRole;
 
 export const adminListQuery = z.object({
-  status: z.enum(Object.values(OrganizerStatus) as [OrganizerStatus, ...OrganizerStatus[]]).optional(),
+  status: z
+    .enum(Object.values(OrganizerStatus) as [OrganizerStatus, ...OrganizerStatus[]])
+    .optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -73,7 +86,9 @@ export class AdminOrganizersController {
   @Post(':id/approve')
   @HttpCode(200)
   @Roles(PLATFORM_ADMIN)
-  @ApiOperation({ summary: 'Approve (or reinstate); returns an activation link if the owner has no password yet' })
+  @ApiOperation({
+    summary: 'Approve (or reinstate); returns an activation link if the owner has no password yet',
+  })
   approve(
     @CurrentUser() user: UserContext,
     @Param('id') id: string,
@@ -152,7 +167,9 @@ export class OrganizerTeamController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Invite a team member; returns an activation link if they have no password yet' })
+  @ApiOperation({
+    summary: 'Invite a team member; returns an activation link if they have no password yet',
+  })
   invite(
     @CurrentUser() user: UserContext,
     @Body(new ZodValidationPipe(teamInviteSchema)) body: TeamInviteInput,

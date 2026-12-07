@@ -45,7 +45,12 @@ interface DemoEvent {
   venue: 'ejs' | 'cityHall' | 'beach' | 'online';
   /** [days from today, start hour, end hour, label?] in Liberia time (UTC). */
   sessions: Array<[number, number, number, string?]>;
-  tickets: Array<{ name: string; priceMinor: number; capacity: number; requiresApproval?: boolean }>;
+  tickets: Array<{
+    name: string;
+    priceMinor: number;
+    capacity: number;
+    requiresApproval?: boolean;
+  }>;
 }
 
 const EVENTS: DemoEvent[] = [
@@ -53,7 +58,8 @@ const EVENTS: DemoEvent[] = [
     slug: 'demo-afrobeats-night',
     title: 'Afrobeats Night Monrovia',
     summary: 'Live afrobeats and hipco with DJs until late.',
-    description: 'A night of live afrobeats and hipco. Doors open at 7 pm.\n\nBring your ticket on your phone; it works without internet.',
+    description:
+      'A night of live afrobeats and hipco. Doors open at 7 pm.\n\nBring your ticket on your phone; it works without internet.',
     category: 'music',
     currency: 'USD',
     venue: 'ejs',
@@ -67,7 +73,8 @@ const EVENTS: DemoEvent[] = [
     slug: 'demo-tech-summit',
     title: 'Liberia Tech & Startup Summit',
     summary: 'Two days of talks, demos and networking for builders.',
-    description: 'Founders, developers and investors from across West Africa.\n\nDay 1: talks. Day 2: workshops and demos.',
+    description:
+      'Founders, developers and investors from across West Africa.\n\nDay 1: talks. Day 2: workshops and demos.',
     category: 'business',
     currency: 'USD',
     venue: 'cityHall',
@@ -142,7 +149,11 @@ async function seedDemo(prisma: PrismaClient) {
     },
   });
   const venue = async (name: string, address: string) =>
-    (await prisma.venue.create({ data: { organizerId: organizer.id, name, address, city: 'Monrovia' } })).id;
+    (
+      await prisma.venue.create({
+        data: { organizerId: organizer.id, name, address, city: 'Monrovia' },
+      })
+    ).id;
   const venues = {
     ejs: await venue('EJS Ministerial Complex', 'Congo Town'),
     cityHall: await venue('Monrovia City Hall', 'Ashmun Street'),
@@ -152,7 +163,8 @@ async function seedDemo(prisma: PrismaClient) {
   const categories = new Map((await prisma.category.findMany()).map((c) => [c.slug, c.id]));
   const today = new Date();
   today.setUTCHours(0, 0, 0, 0);
-  const at = (days: number, hour: number) => new Date(today.getTime() + days * 86_400_000 + hour * 3_600_000);
+  const at = (days: number, hour: number) =>
+    new Date(today.getTime() + days * 86_400_000 + hour * 3_600_000);
 
   for (const e of EVENTS) {
     const event = await prisma.event.create({
@@ -168,7 +180,11 @@ async function seedDemo(prisma: PrismaClient) {
         venueId: e.venue === 'online' ? null : venues[e.venue],
         createdById: owner.id,
         sessions: {
-          create: e.sessions.map(([days, start, end, label]) => ({ startsAt: at(days, start), endsAt: at(days, end), label })),
+          create: e.sessions.map(([days, start, end, label]) => ({
+            startsAt: at(days, start),
+            endsAt: at(days, end),
+            label,
+          })),
         },
         ticketTypes: { create: e.tickets.map((t, i) => ({ ...t, sortOrder: i })) },
       },
@@ -187,7 +203,9 @@ async function main() {
   const password = process.env.SEED_ADMIN_PASSWORD;
   const demo = process.env.SEED_DEMO === '1';
   if (!email && !demo) {
-    throw new Error('Nothing to seed. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD, and/or SEED_DEMO=1.');
+    throw new Error(
+      'Nothing to seed. Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD, and/or SEED_DEMO=1.',
+    );
   }
   if (email && (!password || password.length < 12)) {
     throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters.');

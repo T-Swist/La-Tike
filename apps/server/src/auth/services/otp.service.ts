@@ -47,7 +47,9 @@ export class OtpService {
     @Inject(ConfigService) config: ConfigService<Env, true>,
   ) {
     // A key of its own, derived from the server secret, so a leaked Redis can't be brute-forced offline.
-    this.key = createHmac('sha256', config.get('JWT_SECRET', { infer: true })).update('latike-otp-v1').digest();
+    this.key = createHmac('sha256', config.get('JWT_SECRET', { infer: true }))
+      .update('latike-otp-v1')
+      .digest();
   }
 
   /** `phone` must already be E.164. */
@@ -71,7 +73,10 @@ export class OtpService {
       'EX',
       OTP_TTL_SECONDS,
     );
-    await this.sms.send(phone, `Your La-Tike code is ${code}. It expires in 5 minutes. Don't share it with anyone.`);
+    await this.sms.send(
+      phone,
+      `Your La-Tike code is ${code}. It expires in 5 minutes. Don't share it with anyone.`,
+    );
   }
 
   /** With `consume: false` a right code stays usable (the sign-up form still needs a name). */

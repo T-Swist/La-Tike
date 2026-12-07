@@ -88,7 +88,12 @@ export class SessionService {
     await this.redis.client
       .multi()
       .set(sessKey(sid), JSON.stringify(session), 'EX', this.ttl)
-      .set(rtKey(sid), JSON.stringify({ hash: hash(refreshToken), prev: '', at: now }), 'EX', this.ttl)
+      .set(
+        rtKey(sid),
+        JSON.stringify({ hash: hash(refreshToken), prev: '', at: now }),
+        'EX',
+        this.ttl,
+      )
       .sadd(userKey(uid), sid)
       .expire(userKey(uid), this.ttl)
       .exec();
@@ -106,10 +111,17 @@ export class SessionService {
   }
 
   /** Changes what the session acts as (organizer switching). Keeps its expiry. */
-  async setIdentity(sid: string, identity: { role: PlatformRole; organizerId: string | null }): Promise<boolean> {
+  async setIdentity(
+    sid: string,
+    identity: { role: PlatformRole; organizerId: string | null },
+  ): Promise<boolean> {
     const session = await this.get(sid);
     if (!session) return false;
-    await this.redis.client.set(sessKey(sid), JSON.stringify({ ...session, ...identity }), 'KEEPTTL');
+    await this.redis.client.set(
+      sessKey(sid),
+      JSON.stringify({ ...session, ...identity }),
+      'KEEPTTL',
+    );
     return true;
   }
 
